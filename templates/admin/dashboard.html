@@ -1,0 +1,134 @@
+{% extends "admin/base.html" %}
+{% block title %}数据看板{% endblock %}
+{% block heading %}数据看板{% endblock %}
+{% block subheading %}平台核心数据总览与趋势{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">注册用户</div>
+            <div class="stat-value">{{ counts.users }}</div>
+            <div class="small text-success mt-1"><i class="bi bi-arrow-up-right"></i> 今日 +{{ counts.users_today }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">错题总数</div>
+            <div class="stat-value">{{ counts.wrong }}</div>
+            <div class="small text-secondary mt-1">来自错题本与拍照搜题</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">学习资源</div>
+            <div class="stat-value">{{ counts.resources }}</div>
+            <div class="small text-secondary mt-1">可在后台增删改查</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-label">上传图片</div>
+            <div class="stat-value">{{ counts.uploads }}</div>
+            <div class="small text-secondary mt-1">UUID 落盘存储</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="admin-panel p-3 p-md-4">
+            <h2 class="h6 fw-bold mb-3">近 7 天新增用户</h2>
+            <canvas id="userChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="admin-panel p-3 p-md-4">
+            <h2 class="h6 fw-bold mb-3">错题学科分布</h2>
+            <canvas id="subjectChart" height="120"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="admin-panel p-3 p-md-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h6 fw-bold mb-0">最近注册用户</h2>
+        <a class="small text-decoration-none" href="/admin/users">查看全部 <i class="bi bi-chevron-right"></i></a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>注册时间</th></tr>
+            </thead>
+            <tbody>
+                {% for u in recent_users %}
+                <tr>
+                    <td class="text-secondary">#{{ u.id }}</td>
+                    <td class="fw-medium">{{ u.username }}</td>
+                    <td>{{ u.nickname or '—' }}</td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge text-bg-danger">管理员</span>
+                        {% else %}
+                        <span class="badge text-bg-light">普通用户</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-secondary small">{{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-secondary py-4">暂无用户</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/bootstrap/vendor/chartjs/chart.umd.js"></script>
+<script>
+    Chart.defaults.color = '#8e8e93';
+    Chart.defaults.borderColor = 'rgba(255,255,255,.08)';
+
+    const chartLabels = {{ chart_labels | tojson }};
+    const chartValues = {{ chart_values | tojson }};
+    const subjectLabels = {{ subject_labels | tojson }};
+    const subjectValues = {{ subject_values | tojson }};
+
+    new Chart(document.getElementById('userChart'), {
+        type: 'line',
+        data: {
+            labels: chartLabels,
+            datasets: [{
+                label: '新增用户',
+                data: chartValues,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,.12)',
+                fill: true,
+                tension: .35,
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+    });
+
+    new Chart(document.getElementById('subjectChart'), {
+        type: 'doughnut',
+        data: {
+            labels: subjectLabels.length ? subjectLabels : ['暂无数据'],
+            datasets: [{
+                data: subjectValues.length ? subjectValues : [1],
+                backgroundColor: ['#0d6efd', '#6610f2', '#20c997', '#fd7e14', '#dc3545', '#6f42c1', '#198754', '#ffc107', '#6c757d']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "admin/base.html" %}
+{% block title %}资源管理{% endblock %}
+{% block heading %}资源管理{% endblock %}
+{% block subheading %}共 {{ pager.total }} 条学习资源{% endblock %}
+
+{% block content %}
+<div class="admin-panel p-3 p-md-4">
+    <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+        <form class="row g-2 align-items-center flex-grow-1" method="get" action="/admin/resources">
+            <div class="col-12 col-md-4">
+                <input class="form-control" name="q" value="{{ q }}" placeholder="搜索标题 / 描述">
+            </div>
+            <div class="col-6 col-md-2">
+                <select class="form-select" name="subject">
+                    <option value="">全部学科</option>
+                    {% for s in subjects %}
+                    <option value="{{ s }}" {% if subject == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select class="form-select" name="sort">
+                    <option value="id" {% if sort == 'id' %}selected{% endif %}>按 ID</option>
+                    <option value="title" {% if sort == 'title' %}selected{% endif %}>按标题</option>
+                    <option value="view_count" {% if sort == 'view_count' %}selected{% endif %}>按浏览量</option>
+                    <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>按创建时间</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select class="form-select" name="order">
+                    <option value="desc" {% if order == 'desc' %}selected{% endif %}>降序</option>
+                    <option value="asc" {% if order == 'asc' %}selected{% endif %}>升序</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-flex gap-2">
+                <button class="btn btn-primary flex-fill" type="submit">筛选</button>
+                <a class="btn btn-outline-secondary" href="/admin/resources">重置</a>
+            </div>
+        </form>
+        <a class="btn btn-success align-self-start" href="/admin/resources/new">
+            <i class="bi bi-plus-lg me-1"></i>新增资源
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr><th>ID</th><th>标题</th><th>学科</th><th>类型</th><th>难度</th><th>浏览量</th><th>创建时间</th><th class="text-end">操作</th></tr>
+            </thead>
+            <tbody>
+                {% for r in resources %}
+                <tr>
+                    <td class="text-secondary">#{{ r.id }}</td>
+                    <td>
+                        <div class="fw-medium">{{ r.title }}</div>
+                        <div class="small text-secondary text-truncate" style="max-width: 320px;">{{ r.description or '' }}</div>
+                    </td>
+                    <td>{{ r.subject or '—' }}</td>
+                    <td><span class="badge text-bg-light">{{ r.resource_type }}</span></td>
+                    <td>{{ r.difficulty }}</td>
+                    <td>{{ r.view_count }}</td>
+                    <td class="small text-secondary">{{ r.created_at.strftime('%Y-%m-%d') if r.created_at else '—' }}</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" href="/admin/resources/{{ r.id }}/edit">编辑</a>
+                        <form class="d-inline" method="post" action="/admin/resources/{{ r.id }}/delete"
+                              onsubmit="return confirm('确定删除这条资源吗？')">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-secondary py-4">没有匹配的资源</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pager.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <span class="small text-secondary">第 {{ pager.page }} / {{ pager.pages }} 页</span>
+        <div class="btn-group">
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_prev %}disabled{% endif %}"
+               href="/admin/resources?page={{ pager.page - 1 }}&{{ query_base }}">上一页</a>
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_next %}disabled{% endif %}"
+               href="/admin/resources?page={{ pager.page + 1 }}&{{ query_base }}">下一页</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

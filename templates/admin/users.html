@@ -1,0 +1,95 @@
+{% extends "admin/base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block heading %}用户管理{% endblock %}
+{% block subheading %}共 {{ pager.total }} 位用户{% endblock %}
+
+{% block content %}
+<div class="admin-panel p-3 p-md-4">
+    <form class="row g-2 align-items-center mb-3" method="get" action="/admin/users">
+        <div class="col-12 col-md-4">
+            <input class="form-control" name="q" value="{{ q }}" placeholder="搜索用户名 / 邮箱 / 昵称">
+        </div>
+        <div class="col-6 col-md-3">
+            <select class="form-select" name="sort">
+                <option value="id" {% if sort == 'id' %}selected{% endif %}>按 ID</option>
+                <option value="username" {% if sort == 'username' %}selected{% endif %}>按用户名</option>
+                <option value="role" {% if sort == 'role' %}selected{% endif %}>按角色</option>
+                <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>按注册时间</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <select class="form-select" name="order">
+                <option value="desc" {% if order == 'desc' %}selected{% endif %}>降序</option>
+                <option value="asc" {% if order == 'asc' %}selected{% endif %}>升序</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-search me-1"></i>搜索</button>
+            <a class="btn btn-outline-secondary" href="/admin/users">重置</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>ID</th><th>用户</th><th>角色</th><th>错题</th><th>对话</th><th>上传</th><th>注册时间</th><th class="text-end">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set u = row.user %}
+                <tr>
+                    <td class="text-secondary">#{{ u.id }}</td>
+                    <td>
+                        <div class="fw-medium">{{ u.username }}</div>
+                        <div class="small text-secondary">{{ u.email or '未绑定邮箱' }}</div>
+                    </td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge text-bg-danger">管理员</span>
+                        {% else %}
+                        <span class="badge text-bg-light">普通用户</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ row.wrong_count }}</td>
+                    <td>{{ row.conv_count }}</td>
+                    <td>{{ row.upload_count }}</td>
+                    <td class="small text-secondary">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '—' }}</td>
+                    <td class="text-end">
+                        <form class="d-inline" method="post" action="/admin/users/{{ u.id }}/role"
+                              onsubmit="return confirm('确定切换该用户的角色吗？')">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" {% if u.id == admin.id %}disabled{% endif %}>
+                                {% if u.role == 'admin' %}降为普通{% else %}设为管理员{% endif %}
+                            </button>
+                        </form>
+                        <form class="d-inline" method="post" action="/admin/users/{{ u.id }}/delete"
+                              onsubmit="return confirm('删除后该用户的错题、对话、上传记录会一并删除，确定吗？')">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" {% if u.id == admin.id %}disabled{% endif %}>
+                                删除
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="text-center text-secondary py-4">没有匹配的用户</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pager.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <span class="small text-secondary">第 {{ pager.page }} / {{ pager.pages }} 页</span>
+        <div class="btn-group">
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_prev %}disabled{% endif %}"
+               href="/admin/users?page={{ pager.page - 1 }}&{{ query_base }}">上一页</a>
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_next %}disabled{% endif %}"
+               href="/admin/users?page={{ pager.page + 1 }}&{{ query_base }}">下一页</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

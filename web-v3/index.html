@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark light">
+    <title>优必学 · 让每一次提问都有回应</title>
+    <meta name="description" content="优必学是面向青少年的 AI 学习平台：拍照搜题、学科 AI 教师、错题复习与坐姿守护。">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/v3/css/style.css?v=20261209g">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "/v3/vendor/three/three.module.js"
+        }
+    }
+    </script>
+</head>
+<body>
+
+<!-- ============================================================
+     导航
+     ============================================================ -->
+<nav class="site-nav fixed-top" id="siteNav">
+    <div class="container-xxl site-nav-inner">
+        <a class="site-brand" href="#top">
+            <i class="bi bi-mortarboard-fill"></i>
+            <span>优必学</span>
+        </a>
+        <div class="site-nav-links d-none d-md-flex">
+            <a href="#features">功能</a>
+            <a href="#metrics">数据</a>
+            <a href="#stack">技术</a>
+        </div>
+        <div class="site-nav-actions">
+            <a class="btn-ghost" href="/bootstrap/">登录</a>
+            <a class="btn-solid" href="/bootstrap/">进入平台</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ============================================================
+     首屏：WebGL 着色器 + 粒子流场
+     ============================================================ -->
+<header class="hero" id="top">
+    <div class="hero-canvas-wrap" aria-hidden="true">
+        <canvas id="heroCanvas"></canvas>
+    </div>
+
+    <div class="container-xxl hero-inner">
+        <p class="hero-eyebrow reveal" data-reveal>
+            <span class="dot"></span>AI 驱动的青少年学习平台
+        </p>
+        <h1 class="hero-title reveal" data-reveal>
+            让每一次提问<br>
+            <span class="hero-title-accent">都得到回应</span>
+        </h1>
+        <p class="hero-sub reveal" data-reveal>
+            <span>拍照识题</span>
+            <span class="hero-sub-sep" aria-hidden="true"></span>
+            <span>AI 教师答疑</span>
+            <span class="hero-sub-sep" aria-hidden="true"></span>
+            <span>艾宾浩斯复习</span>
+            <span class="hero-sub-sep" aria-hidden="true"></span>
+            <span>坐姿守护</span>
+        </p>
+        <div class="hero-actions reveal" data-reveal>
+            <a href="/bootstrap/" class="btn-solid btn-lg">进入平台<i class="bi bi-arrow-right"></i></a>
+            <a href="#features" class="btn-ghost btn-lg">了解功能</a>
+        </div>
+    </div>
+
+    <a class="hero-scroll d-none d-md-flex" href="#features" aria-label="向下滚动">
+        <span>向下滚动</span>
+        <i class="bi bi-chevron-down"></i>
+    </a>
+</header>
+
+<main>
+    <!-- ========================= 功能 ========================= -->
+    <section class="section" id="features">
+        <div class="container-xxl">
+            <div class="section-head reveal" data-reveal>
+                <p class="section-eyebrow">功能</p>
+                <h2 class="section-title">从拍到学会，一条完整的路径</h2>
+                <p class="section-sub">每个环节都由 AI 参与，但决定权始终在学生手里。</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-12 col-md-6 col-xl-3 reveal" data-reveal>
+                    <article class="feature-card">
+                        <span class="feature-icon"><i class="bi bi-camera"></i></span>
+                        <h3>拍照搜题</h3>
+                        <p>拍下题目完成 OCR 识别，输出审题、思路、步骤、答案、易错点与拓展的六段式讲解。</p>
+                    </article>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3 reveal" data-reveal>
+                    <article class="feature-card">
+                        <span class="feature-icon"><i class="bi bi-chat-square-text"></i></span>
+                        <h3>学科 AI 教师</h3>
+                        <p>语文、数学、英语、物理、化学、生物、地理、历史、政治，9 位教师各有讲解风格。</p>
+                    </article>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3 reveal" data-reveal>
+                    <article class="feature-card">
+                        <span class="feature-icon"><i class="bi bi-journal-check"></i></span>
+                        <h3>错题复习</h3>
+                        <p>按 1、2、4、7、15、30 天的间隔安排复习，掌握度从「完全不会」逐级提升到「熟练」。</p>
+                    </article>
+                </div>
+                <div class="col-12 col-md-6 col-xl-3 reveal" data-reveal>
+                    <article class="feature-card">
+                        <span class="feature-icon"><i class="bi bi-heart-pulse"></i></span>
+                        <h3>坐姿守护</h3>
+                        <p>摄像头逐帧分析头部角度、肩部平衡与眼睛距离，坐姿下滑时及时提醒并给出调整建议。</p>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================= 数据 ========================= -->
+    <section class="section section-tint" id="metrics">
+        <div class="container-xxl">
+            <div class="metric-grid">
+                <div class="metric reveal" data-reveal>
+                    <div class="metric-value">9</div>
+                    <div class="metric-label">位学科 AI 教师</div>
+                </div>
+                <div class="metric reveal" data-reveal>
+                    <div class="metric-value">6<span>段</span></div>
+                    <div class="metric-label">解题讲解结构</div>
+                </div>
+                <div class="metric reveal" data-reveal>
+                    <div class="metric-value">30<span>天</span></div>
+                    <div class="metric-label">最长复习间隔</div>
+                </div>
+                <div class="metric reveal" data-reveal>
+                    <div class="metric-value">3<span>秒</span></div>
+                    <div class="metric-label">姿态检测间隔</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================= 技术 ========================= -->
+    <section class="section" id="stack">
+        <div class="container-xxl">
+            <div class="section-head reveal" data-reveal>
+                <p class="section-eyebrow">技术</p>
+                <h2 class="section-title">克制而完整的一套栈</h2>
+                <p class="section-sub">后端 FastAPI，前端 Bootstrap 5，视觉层用 WebGL 渲染。</p>
+            </div>
+            <div class="stack-chips reveal" data-reveal>
+                <span class="chip">FastAPI</span>
+                <span class="chip">MySQL</span>
+                <span class="chip">Bootstrap 5</span>
+                <span class="chip">WebGL / Three.js</span>
+                <span class="chip">DeepSeek</span>
+                <span class="chip">阿里云 OCR</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================= 结尾 CTA ========================= -->
+    <section class="section cta-section">
+        <div class="container-xxl text-center">
+            <h2 class="cta-title reveal" data-reveal>今天就从一个问题开始</h2>
+            <p class="cta-sub reveal" data-reveal>不用注册教程，登录就能用。</p>
+            <div class="reveal" data-reveal>
+                <a href="/bootstrap/" class="btn-solid btn-lg">进入平台<i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container-xxl site-footer-inner">
+        <span>© <span id="year">2026</span> 优必学. All rights reserved.</span>
+        <span class="site-footer-meta">FastAPI + Bootstrap 5 + WebGL</span>
+    </div>
+</footer>
+
+<script src="/bootstrap/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module" src="/v3/js/hero-gl.js"></script>
+<script src="/v3/js/site.js"></script>
+</body>
+</html>

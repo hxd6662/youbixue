@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if resource %}编辑资源{% else %}新增资源{% endif %}{% endblock %}
+{% block heading %}{% if resource %}编辑资源 #{{ resource.id }}{% else %}新增学习资源{% endif %}{% endblock %}
+{% block subheading %}Jinja2 服务端渲染表单，提交后直接落库{% endblock %}
+
+{% block content %}
+<div class="admin-panel p-3 p-md-4">
+    <form method="post" action="{% if resource %}/admin/resources/{{ resource.id }}{% else %}/admin/resources{% endif %}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label small text-secondary" for="title">标题</label>
+                <input class="form-control" id="title" name="title" maxlength="200" required
+                       value="{{ resource.title if resource else '' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-secondary" for="resource_type">类型</label>
+                <select class="form-select" id="resource_type" name="resource_type">
+                    {% for t in types %}
+                    <option value="{{ t }}" {% if resource and resource.resource_type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-secondary" for="subject">学科</label>
+                <select class="form-select" id="subject" name="subject">
+                    <option value="">通用</option>
+                    {% for s in subjects %}
+                    <option value="{{ s }}" {% if resource and resource.subject == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-secondary" for="difficulty">难度</label>
+                <select class="form-select" id="difficulty" name="difficulty">
+                    {% for d in difficulties %}
+                    <option value="{{ d }}" {% if resource and resource.difficulty == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small text-secondary" for="content_url">内容链接</label>
+                <input class="form-control" id="content_url" name="content_url" maxlength="500"
+                       value="{{ resource.content_url if resource else '' }}">
+            </div>
+            <div class="col-12">
+                <label class="form-label small text-secondary" for="description">简介</label>
+                <textarea class="form-control" id="description" name="description" rows="2"
+                          maxlength="2000">{{ resource.description if resource else '' }}</textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small text-secondary" for="content">正文</label>
+                <textarea class="form-control" id="content" name="content" rows="6">{{ resource.content if resource else '' }}</textarea>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-check2 me-1"></i>{% if resource %}保存修改{% else %}创建资源{% endif %}
+                </button>
+                <a class="btn btn-outline-secondary" href="/admin/resources">取消</a>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

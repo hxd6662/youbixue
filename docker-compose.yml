@@ -1,0 +1,41 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: youbixue-db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: youbixue123
+      MYSQL_DATABASE: learning_platform
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pyoubixue123"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    container_name: youbixue-web
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: youbixue123
+      MYSQL_DATABASE: learning_platform
+      SECRET_KEY: ${SECRET_KEY:-please-change-this-secret-key}
+      DEEPSEEK_API_KEY_ASSISTANT: ${DEEPSEEK_API_KEY_ASSISTANT:-}
+      DEEPSEEK_API_KEY_PHOTO_SEARCH: ${DEEPSEEK_API_KEY_PHOTO_SEARCH:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      QWEN_VL_MODEL: ${QWEN_VL_MODEL:-qwen3-vl-plus}
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

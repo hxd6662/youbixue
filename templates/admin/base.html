@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}管理后台{% endblock %} · 优必学</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <style>
+        :root { --admin-ink: #f5f5f7; --admin-muted: #a1a1a6; --admin-line: rgba(255,255,255,.10); --admin-bg: #05070f; }
+        body.admin-body { background: var(--admin-bg); color: var(--admin-ink); min-height: 100vh; }
+        .admin-sidebar {
+            position: fixed; inset: 0 auto 0 0; width: 232px; padding: 1.5rem 1rem;
+            background: #0a0c14; color: #fff; display: flex; flex-direction: column;
+            border-right: 1px solid rgba(255,255,255,.08);
+        }
+        .admin-brand { font-weight: 700; font-size: 1.125rem; display: flex; align-items: center; gap: .5rem; margin-bottom: 2rem; }
+        .admin-brand i { color: #6ea8fe; }
+        .admin-nav-link {
+            display: flex; align-items: center; gap: .625rem; padding: .625rem .75rem;
+            color: #c7c7cc; text-decoration: none; border-radius: 10px; margin-bottom: .25rem; font-size: .9375rem;
+        }
+        .admin-nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+        .admin-nav-link.active { background: linear-gradient(120deg, #0a84ff, #6d5cf8); color: #fff; }
+        .admin-sidebar-footer { margin-top: auto; font-size: .8125rem; color: #8e8e93; }
+        .admin-main { margin-left: 232px; padding: 1.5rem 2rem 3rem; }
+        .admin-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+        .stat-card { background: rgba(255,255,255,.045); border: 1px solid var(--admin-line); border-radius: 16px; padding: 1.1rem 1.25rem; height: 100%; }
+        .stat-label { color: var(--admin-muted); font-size: .8125rem; margin-bottom: .25rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 650; letter-spacing: -.02em; }
+        .admin-panel { background: rgba(255,255,255,.045); border: 1px solid var(--admin-line); border-radius: 16px; }
+        .admin-panel .table { margin-bottom: 0; }
+        .admin-panel thead th { color: var(--admin-muted); font-weight: 600; font-size: .8125rem; white-space: nowrap; }
+        .admin-panel td { vertical-align: middle; }
+        .upload-card { border: 1px solid var(--admin-line); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.04); }
+        .upload-card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+        .badge.text-bg-light { background-color: rgba(255,255,255,.10) !important; color: #d7d7dc !important; }
+        .form-control, .form-select { background-color: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); color: #f5f5f7; }
+        .form-select option { background: #0b0e18; color: #f5f5f7; }
+        @media (max-width: 991.98px) {
+            .admin-sidebar { position: static; width: 100%; flex-direction: row; align-items: center; overflow-x: auto; padding: .75rem; }
+            .admin-brand { margin-bottom: 0; margin-right: 1rem; white-space: nowrap; }
+            .admin-nav-link { margin-bottom: 0; white-space: nowrap; }
+            .admin-sidebar-footer { display: none; }
+            .admin-main { margin-left: 0; padding: 1rem; }
+        }
+    </style>
+</head>
+<body class="admin-body">
+<aside class="admin-sidebar">
+    <div class="admin-brand"><i class="bi bi-mortarboard-fill"></i><span>优必学 · 后台</span></div>
+    <nav class="d-flex flex-column flex-lg-column gap-1">
+        <a class="admin-nav-link {% if active == 'dashboard' %}active{% endif %}" href="/admin">
+            <i class="bi bi-speedometer2"></i>数据看板
+        </a>
+        <a class="admin-nav-link {% if active == 'users' %}active{% endif %}" href="/admin/users">
+            <i class="bi bi-people"></i>用户管理
+        </a>
+        <a class="admin-nav-link {% if active == 'resources' %}active{% endif %}" href="/admin/resources">
+            <i class="bi bi-collection"></i>资源管理
+        </a>
+        <a class="admin-nav-link {% if active == 'uploads' %}active{% endif %}" href="/admin/uploads">
+            <i class="bi bi-images"></i>上传管理
+        </a>
+    </nav>
+    <div class="admin-sidebar-footer">
+        <div class="mb-2">当前管理员：{{ admin.nickname or admin.username }}</div>
+        <form method="post" action="/admin/logout">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="btn btn-sm btn-outline-light w-100" type="submit">
+                <i class="bi bi-box-arrow-right me-1"></i>退出后台
+            </button>
+        </form>
+    </div>
+</aside>
+
+<main class="admin-main">
+    <header class="admin-topbar">
+        <div>
+            <h1 class="h4 fw-bold mb-0">{% block heading %}{% endblock %}</h1>
+            <p class="text-secondary small mb-0">{% block subheading %}{% endblock %}</p>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" href="/bootstrap/" target="_blank" rel="noopener">
+            <i class="bi bi-box-arrow-up-right me-1"></i>前台首页
+        </a>
+    </header>
+
+    {% block content %}{% endblock %}
+</main>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>优必学 · 青少年智能学习平台</title>
+    <meta name="description" content="基于 FastAPI + Bootstrap 5 的青少年智能学习平台">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+
+    <!-- Bootstrap 5.3.3（本地化，断网可用） -->
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap/bootstrap.min.css">
+    <!-- Bootstrap Icons 1.11 -->
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <!-- KaTeX 数学公式 -->
+    <link rel="stylesheet" href="/bootstrap/vendor/katex/katex.min.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/bootstrap/css/style.css?v=20261210c">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var mode = saved || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', mode);
+                if (mode === 'dark') {
+                    var link = document.createElement('link');
+                    link.id = 'themeDark';
+                    link.rel = 'stylesheet';
+                    link.href = '/bootstrap/css/theme-dark.css?v=20261210c';
+                    document.head.appendChild(link);
+                }
+            } catch (e) { /* 忽略 */ }
+        })();
+    </script>
+</head>
+<body>
+
+<!-- ============================================================
+     登录 / 注册（未登录时全屏居中）
+     ============================================================ -->
+<div id="authView" class="auth-view d-none">
+    <div class="card auth-card border-0">
+        <aside class="auth-aside">
+            <div class="brand-mark"><i class="bi bi-mortarboard-fill"></i></div>
+            <h1 class="auth-aside-title">优必学</h1>
+            <p class="auth-aside-sub">让每一次提问都有回应</p>
+            <ul class="auth-points">
+                <li><i class="bi bi-camera"></i><span>拍照搜题，视觉大模型直接讲解</span></li>
+                <li><i class="bi bi-chat-dots"></i><span>九学科 AI 教师随时答疑</span></li>
+                <li><i class="bi bi-graph-up-arrow"></i><span>艾宾浩斯错题复习与学习趋势</span></li>
+                <li><i class="bi bi-heart-pulse"></i><span>浏览器本地坐姿守护，隐私友好</span></li>
+            </ul>
+        </aside>
+
+        <div class="auth-main">
+            <div class="text-center mb-4 d-lg-none">
+                <div class="brand-mark mx-auto mb-3"><i class="bi bi-mortarboard-fill"></i></div>
+                <h1 class="h3 fw-bold mb-1">优必学</h1>
+                <p class="text-secondary small mb-0">青少年 AI 智能学习平台</p>
+            </div>
+
+            <ul class="nav nav-pills nav-fill mb-4" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="loginTab" data-bs-toggle="pill"
+                            data-bs-target="#loginPane" type="button" role="tab" aria-controls="loginPane"
+                            aria-selected="true">登录</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="registerTab" data-bs-toggle="pill"
+                            data-bs-target="#registerPane" type="button" role="tab" aria-controls="registerPane"
+                            aria-selected="false">注册</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- 登录 -->
+                <div class="tab-pane fade show active" id="loginPane" role="tabpanel" aria-labelledby="loginTab">
+                    <form id="loginForm" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label" for="loginUsername">用户名</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control" id="loginUsername"
+                                       autocomplete="username" placeholder="请输入用户名" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="loginPassword">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control" id="loginPassword"
+                                       autocomplete="current-password" placeholder="请输入密码" required>
+                            </div>
+                        </div>
+                        <div id="loginError" class="alert alert-danger py-2 small d-none" role="alert"></div>
+                        <button type="submit" class="btn btn-primary w-100" id="loginSubmit">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" data-loading></span>登录
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 注册 -->
+                <div class="tab-pane fade" id="registerPane" role="tabpanel" aria-labelledby="registerTab">
+                    <form id="registerForm" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerUsername">用户名</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control" id="registerUsername"
+                                       autocomplete="username" placeholder="设置用户名" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerEmail">邮箱</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                <input type="email" class="form-control" id="registerEmail"
+                                       autocomplete="email" placeholder="name@example.com" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerPassword">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control" id="registerPassword"
+                                       autocomplete="new-password" placeholder="至少 6 位密码" minlength="6" required>
+                            </div>
+                        </div>
+                        <div id="registerError" class="alert alert-danger py-2 small d-none" role="alert"></div>
+                        <button type="submit" class="btn btn-primary w-100" id="registerSubmit">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" data-loading></span>注册并登录
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <p class="text-center text-secondary small mt-4 mb-0">登录即表示你同意合理使用本平台学习服务</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     主应用
+     ============================================================ -->
+<div id="appView" class="d-none">
+    <!-- 顶部导航 -->
+    <nav class="navbar navbar-expand app-navbar sticky-top" id="appNavbar">
+        <div class="container-fluid px-3 px-lg-4">
+            <button class="btn btn-link nav-icon-btn d-lg-none px-1 me-2" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas"
+                    aria-controls="sidebarOffcanvas" aria-label="打开菜单">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#home">
+                <span class="brand-glyph"><i class="bi bi-mortarboard-fill"></i></span>
+                <span class="brand-name">优必学</span>
+            </a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <span class="nav-page-title d-none d-sm-inline" id="navPageTitle">首页</span>
+                <button class="btn btn-sm nav-icon-btn theme-toggle" type="button" id="themeToggle"
+                        aria-label="切换深浅主题" title="切换深浅主题">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
+                <div class="dropdown">
+                    <button class="btn btn-sm nav-user-btn d-flex align-items-center gap-2"
+                            type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle"></i>
+                        <span class="d-none d-sm-inline" id="navUsername">用户</span>
+                        <i class="bi bi-chevron-down small"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow">
+                        <li id="adminMenuItem" class="d-none">
+                            <a class="dropdown-item" href="/admin" target="_blank" rel="noopener">
+                                <i class="bi bi-shield-lock me-2"></i>管理后台
+                            </a>
+                        </li>
+                        <li id="adminMenuDivider" class="d-none"><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#profile"><i class="bi bi-person me-2"></i>个人中心</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <button class="dropdown-item text-danger" type="button" data-action="logout">
+                                <i class="bi bi-box-arrow-right me-2"></i>退出登录
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 移动端侧边栏 -->
+    <div class="offcanvas offcanvas-start app-offcanvas" tabindex="-1" id="sidebarOffcanvas"
+         aria-labelledby="sidebarOffcanvasLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title d-flex align-items-center gap-2" id="sidebarOffcanvasLabel">
+                <i class="bi bi-mortarboard-fill text-primary"></i>优必学
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <nav class="app-nav" data-nav-container></nav>
+        </div>
+    </div>
+
+    <!-- 桌面端侧边栏 + 内容区 -->
+    <div class="app-shell">
+        <aside class="app-sidebar d-none d-lg-flex flex-column">
+            <nav class="app-nav" data-nav-container></nav>
+            <div class="mt-auto p-3 small text-secondary border-top">
+                <i class="bi bi-keyboard me-1"></i>按 <kbd class="px-1 py-0 small">?</kbd> 查看快捷键
+            </div>
+        </aside>
+        <main class="app-main" id="pageContainer" tabindex="-1" aria-live="polite"></main>
+    </div>
+</div>
+
+<!-- 全局 Toast 容器 -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- 全局模态框 -->
+<div class="modal fade" id="appModal" tabindex="-1" aria-labelledby="appModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="appModalTitle">提示</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body" id="appModalBody"></div>
+            <div class="modal-footer" id="appModalFooter">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5.3.3 JS Bundle（含 Popper，本地化） -->
+<script src="/bootstrap/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<!-- 图表 / Markdown / 公式渲染（本地化） -->
+<script src="/bootstrap/vendor/chartjs/chart.umd.js"></script>
+<script src="/bootstrap/vendor/marked/marked.min.js"></script>
+<script src="/bootstrap/vendor/dompurify/purify.min.js"></script>
+<script src="/bootstrap/vendor/katex/katex.min.js"></script>
+<script src="/bootstrap/vendor/katex/auto-render.min.js"></script>
+<!-- 业务脚本 -->
+<script src="/bootstrap/js/bg-gl.js?v=20261210c"></script>
+<script src="/bootstrap/js/api.js?v=20261210c"></script>
+<script src="/bootstrap/js/app.js?v=20261210c"></script>
+</body>
+</html>

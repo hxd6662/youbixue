@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}上传管理{% endblock %}
+{% block heading %}上传管理{% endblock %}
+{% block subheading %}共 {{ pager.total }} 个文件，UUID 重命名后存储于 /uploads{% endblock %}
+
+{% block content %}
+<div class="admin-panel p-3 p-md-4">
+    <div class="row g-3">
+        {% for row in rows %}
+        {% set f = row.file %}
+        <div class="col-6 col-md-4 col-xl-3">
+            <div class="upload-card h-100">
+                <a href="{{ f.url }}" target="_blank" rel="noopener">
+                    <img src="{{ f.thumbnail_url or f.url }}" alt="{{ f.original_name or '图片' }}" loading="lazy">
+                </a>
+                <div class="p-2">
+                    <div class="small fw-medium text-truncate" title="{{ f.original_name }}">{{ f.original_name or '未命名' }}</div>
+                    <div class="small text-secondary text-truncate">
+                        {{ row.owner }} · {{ (f.size_bytes / 1024) | round(1) }} KB
+                        {% if f.width %}· {{ f.width }}×{{ f.height }}{% endif %}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="small text-secondary">{{ f.created_at.strftime('%m-%d %H:%M') if f.created_at else '—' }}</span>
+                        <form method="post" action="/admin/uploads/{{ f.id }}/delete"
+                              onsubmit="return confirm('删除后文件将无法恢复，确定吗？')">
+                            <input type="hidden" name="csrf" value="{{ csrf }}">
+                            <button class="btn btn-sm btn-outline-danger py-0 px-2" type="submit">删除</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center text-secondary py-5">暂无上传文件</div>
+        {% endfor %}
+    </div>
+
+    {% if pager.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center mt-4">
+        <span class="small text-secondary">第 {{ pager.page }} / {{ pager.pages }} 页</span>
+        <div class="btn-group">
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_prev %}disabled{% endif %}"
+               href="/admin/uploads?page={{ pager.page - 1 }}">上一页</a>
+            <a class="btn btn-sm btn-outline-secondary {% if not pager.has_next %}disabled{% endif %}"
+               href="/admin/uploads?page={{ pager.page + 1 }}">下一页</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

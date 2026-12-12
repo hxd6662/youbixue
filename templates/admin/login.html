@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>管理员登录 · 优必学</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    <style>
+        body { min-height: 100vh; display: grid; place-items: center; background: radial-gradient(1200px 600px at 20% 0%, #0d1b33, #05070f 60%); color: #f5f5f7; }
+        .login-card { width: min(400px, 92vw); border: 1px solid rgba(255,255,255,.10); border-radius: 20px; background: rgba(255,255,255,.05); box-shadow: 0 40px 100px rgba(0,0,0,.6); backdrop-filter: blur(20px); }
+        .login-mark { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #0a84ff, #6d5cf8); color: #fff; font-size: 1.5rem; box-shadow: 0 12px 30px rgba(60,110,255,.4); }
+    </style>
+</head>
+<body>
+<div class="login-card p-4 p-md-5">
+    <div class="login-mark mb-3"><i class="bi bi-shield-lock-fill"></i></div>
+    <h1 class="h4 fw-bold mb-1">管理员登录</h1>
+    <p class="text-secondary small mb-4">仅管理员账号可进入后台</p>
+
+    {% if error %}
+    <div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="/admin/login">
+        <div class="mb-3">
+            <label class="form-label small" for="username">用户名</label>
+            <input class="form-control" id="username" name="username" required autofocus autocomplete="username">
+        </div>
+        <div class="mb-3">
+            <label class="form-label small" for="password">密码</label>
+            <input class="form-control" id="password" name="password" type="password" required autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary w-100" type="submit">登录后台</button>
+    </form>
+
+    <div class="text-center mt-3">
+        <a class="small text-decoration-none" href="/bootstrap/"><i class="bi bi-arrow-left me-1"></i>返回前台</a>
+    </div>
+</div>
+</body>
+</html>

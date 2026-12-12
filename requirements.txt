@@ -1,0 +1,29 @@
+# 优必学 · 运行环境依赖（唯一入口）
+# 安装：pip install -r requirements.txt
+# 说明：版本与当前已验收环境一致；bcrypt 固定 4.0.1 以兼容 passlib 1.7.4
+
+# Web 框架与模板
+fastapi==0.136.0
+uvicorn==0.44.0
+jinja2==3.1.6
+python-multipart==0.0.20
+
+# 数据库
+SQLAlchemy==2.0.39
+pymysql==1.1.1
+
+# 认证与安全
+passlib==1.7.4
+bcrypt==4.0.1
+python-jose[cryptography]==3.4.0
+python-dotenv==1.2.2
+
+# 数据校验
+pydantic==2.11.1
+
+# AI（DeepSeek / 阿里云百炼 OpenAI 兼容接口）
+openai==2.29.0
+
+# HTTP 与图像处理
+requests==2.32.3
+Pillow==13.0.0
