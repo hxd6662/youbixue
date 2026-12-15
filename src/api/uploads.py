@@ -5,6 +5,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
@@ -147,3 +148,27 @@ def delete_image(
     db.delete(record)
     db.commit()
     return None
+
+
+@router.get("/images/{image_id}/download")
+def download_image(
+    image_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """下载个人上传的原图，仅本人可下载"""
+    record = db.query(UploadedFile).filter(UploadedFile.id == image_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="文件不存在")
+    if record.user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="无权下载他人的文件")
+
+    path = IMAGE_DIR / record.stored_name
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="文件已丢失")
+
+    return FileResponse(
+        path,
+        media_type=record.mime_type or "application/octet-stream",
+        filename=record.original_name or record.stored_name,
+    )

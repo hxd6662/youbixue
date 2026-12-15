@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from src.storage.database.mysql_db import get_db
 from src.models.question import LearningResource
 from src.models.user import User
-from src.api.auth import get_current_user
+from src.api.auth import require_admin
 
 router = APIRouter()
 
@@ -102,7 +102,7 @@ async def get_resource(
 @router.post("/", status_code=201)
 async def create_resource(
     resource: LearningResourceCreate,
-    current_user: User = Depends(get_current_user),
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     new_resource = LearningResource(

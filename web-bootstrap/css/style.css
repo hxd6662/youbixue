@@ -1458,8 +1458,29 @@ body {
 }
 
 .upload-item:hover .upload-remove,
-.upload-remove:focus-visible {
+.upload-remove:focus-visible,
+.upload-item:hover .upload-download,
+.upload-download:focus-visible {
     opacity: 1;
+}
+
+.upload-download {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    font-size: .65rem;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .15s ease;
 }
 
 /* ---------- AI 教师 ---------- */

@@ -26,7 +26,7 @@
 
     syncChartDefaults(document.documentElement.getAttribute('data-bs-theme') || 'light');
 
-    const THEME_CSS = '/bootstrap/css/theme-dark.css?v=20261210c';
+    const THEME_CSS = '/bootstrap/css/theme-dark.css?v=20261215a';
 
     const Theme = {
         current() {
@@ -411,7 +411,7 @@
         'learning/daily': { title: '每日学习明细', alias: 'learning', anchor: 'dailyDetailCard' },
         'learning/goals': { title: '学习目标', alias: 'learning', anchor: 'learningGoalsCard' },
         health: { title: '坐姿检测' },
-        'health/history': { title: '坐姿记录', alias: 'health', anchor: 'postureHistoryCard' },
+        'health/history': { title: '坐姿记录' },
         'photo-search': { title: '拍照搜题' },
         questions: { title: '错题本' },
         'questions/today': { title: '今日复习', alias: 'questions', anchor: 'reviewTodayCard' },
@@ -446,7 +446,9 @@
 
         current() {
             const raw = (location.hash || '').replace(/^#\/?/, '');
-            return Object.prototype.hasOwnProperty.call(ROUTES, raw) ? raw : 'home';
+            if (Object.prototype.hasOwnProperty.call(ROUTES, raw)) return raw;
+            if (/^resource\/\d+$/.test(raw)) return raw;
+            return 'home';
         },
 
         async handle() {
@@ -456,7 +458,16 @@
             }
 
             const route = this.current();
-            const meta = ROUTES[route];
+            let meta = ROUTES[route];
+            let pageKey = meta ? (meta.alias || route) : '';
+            let pageParam = null;
+
+            if (!meta) {
+                meta = { title: '资源详情' };
+                pageKey = 'resource-detail';
+                pageParam = Number(route.split('/')[1]);
+            }
+
             const token = ++this.renderToken;
 
             this.cleanup();
@@ -468,7 +479,7 @@
             container.innerHTML = Utils.loading('页面加载中...');
 
             try {
-                await Pages[meta.alias || route].render(container);
+                await Pages[pageKey].render(container, pageParam);
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
                 if (token !== this.renderToken) return;
@@ -606,6 +617,13 @@
                                     <span class="small text-secondary">柱状为时长 · 折线为做题数</span>
                                 </div>
                                 <div class="card-body">
+                                    <div id="studyChartEmpty" class="empty-state d-none">
+                                        <div class="empty-icon"><i class="bi bi-bar-chart-line"></i></div>
+                                        <p>最近 7 天还没有学习记录</p>
+                                        <button type="button" class="btn btn-primary btn-sm" data-action="focus-stat">
+                                            <i class="bi bi-plus-lg me-1"></i>记录今天的学习
+                                        </button>
+                                    </div>
                                     <canvas id="studyChart" height="110" aria-label="近 7 天学习时长柱状图"></canvas>
                                 </div>
                             </div>
@@ -724,6 +742,52 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="modal fade" id="goalEditModal" tabindex="-1" aria-labelledby="goalEditModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <form id="goalEditForm" novalidate>
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="goalEditModalLabel">编辑学习目标</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" id="goalEditId">
+                                        <div class="mb-3">
+                                            <label class="form-label" for="goalEditTitle">目标标题 <span class="text-danger">*</span></label>
+                                            <input class="form-control" id="goalEditTitle" maxlength="200" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="goalEditDescription">目标说明</label>
+                                            <textarea class="form-control" id="goalEditDescription" rows="3" maxlength="2000"></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label" for="goalEditDate">目标日期</label>
+                                            <input class="form-control" type="date" id="goalEditDate">
+                                        </div>
+                                        <div class="mb-3">
+                                            <div class="d-flex justify-content-between">
+                                                <label class="form-label" for="goalEditProgress">完成进度</label>
+                                                <span class="small text-secondary" id="goalEditProgressLabel">0%</span>
+                                            </div>
+                                            <input class="form-range" type="range" id="goalEditProgress" min="0" max="100" step="5" value="0">
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="goalEditCompleted">
+                                            <label class="form-check-label" for="goalEditCompleted">标记为已完成</label>
+                                        </div>
+                                        <div class="alert alert-danger py-2 small mt-3 d-none" id="goalEditError" role="alert"></div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                                        <button type="submit" class="btn btn-primary" id="goalEditSubmit">
+                                            <span class="spinner-border spinner-border-sm me-2 d-none" data-loading></span>保存
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>`;
 
                 const statsEl = container.querySelector('#learningStats');
@@ -739,12 +803,30 @@
                 const countEl = container.querySelector('#goalCount');
                 const form = container.querySelector('#goalForm');
                 const errorEl = container.querySelector('#goalError');
+                const goalModalEl = container.querySelector('#goalEditModal');
+                const goalModal = bootstrap.Modal.getOrCreateInstance(goalModalEl);
+                const goalEditForm = container.querySelector('#goalEditForm');
+                const goalEditId = container.querySelector('#goalEditId');
+                const goalEditTitle = container.querySelector('#goalEditTitle');
+                const goalEditDescription = container.querySelector('#goalEditDescription');
+                const goalEditDate = container.querySelector('#goalEditDate');
+                const goalEditProgress = container.querySelector('#goalEditProgress');
+                const goalEditProgressLabel = container.querySelector('#goalEditProgressLabel');
+                const goalEditCompleted = container.querySelector('#goalEditCompleted');
+                const goalEditError = container.querySelector('#goalEditError');
+                const goalEditSubmit = container.querySelector('#goalEditSubmit');
                 let active = true;
                 let studyChart = null;
                 let accuracyChart = null;
 
                 Router.addCleanup(() => {
                     active = false;
+                    try {
+                        goalModal.hide();
+                        goalModal.dispose();
+                    } catch (e) {
+                        /* 页面切换时弹窗可能已销毁 */
+                    }
                     if (studyChart) {
                         studyChart.destroy();
                         studyChart = null;
@@ -752,6 +834,62 @@
                     if (accuracyChart) {
                         accuracyChart.destroy();
                         accuracyChart = null;
+                    }
+                });
+
+                function openGoalEditor(goal) {
+                    goalEditId.value = goal.id;
+                    goalEditTitle.value = goal.title || '';
+                    goalEditDescription.value = goal.description || '';
+                    goalEditDate.value = goal.target_date || '';
+                    goalEditProgress.value = String(goal.progress || 0);
+                    goalEditProgressLabel.textContent = `${goal.progress || 0}%`;
+                    goalEditCompleted.checked = !!goal.is_completed;
+                    goalEditError.classList.add('d-none');
+                    goalModal.show();
+                }
+
+                goalEditProgress.addEventListener('input', () => {
+                    goalEditProgressLabel.textContent = `${goalEditProgress.value}%`;
+                    if (Number(goalEditProgress.value) >= 100) goalEditCompleted.checked = true;
+                });
+
+                goalEditCompleted.addEventListener('change', () => {
+                    if (goalEditCompleted.checked) {
+                        goalEditProgress.value = '100';
+                        goalEditProgressLabel.textContent = '100%';
+                    }
+                });
+
+                goalEditForm.addEventListener('submit', async event => {
+                    event.preventDefault();
+                    goalEditError.classList.add('d-none');
+                    const title = goalEditTitle.value.trim();
+                    if (!title) {
+                        goalEditError.textContent = '目标标题不能为空';
+                        goalEditError.classList.remove('d-none');
+                        return;
+                    }
+
+                    const progress = Number(goalEditProgress.value);
+                    const completed = goalEditCompleted.checked || progress >= 100;
+                    setButtonLoading(goalEditSubmit, true);
+                    try {
+                        await learningAPI.updateGoal(goalEditId.value, {
+                            title: title,
+                            description: goalEditDescription.value.trim() || null,
+                            target_date: goalEditDate.value || null,
+                            progress: completed ? 100 : progress,
+                            is_completed: completed
+                        });
+                        goalModal.hide();
+                        Utils.toast('学习目标已更新', 'success');
+                        await loadGoals();
+                    } catch (err) {
+                        goalEditError.textContent = friendlyError(err.message);
+                        goalEditError.classList.remove('d-none');
+                    } finally {
+                        setButtonLoading(goalEditSubmit, false);
                     }
                 });
 
@@ -797,20 +935,40 @@
                         const minutes = days.map(item => item.study_minutes);
                         const questions = days.map(item => item.questions);
 
-                        weekMinutesEl.textContent = String(minutes.reduce((sum, value) => sum + value, 0));
-                        weekQuestionsEl.textContent = String(questions.reduce((sum, value) => sum + value, 0));
+                        const totalMinutes = minutes.reduce((sum, value) => sum + value, 0);
+                        const totalQuestions = questions.reduce((sum, value) => sum + value, 0);
+                        weekMinutesEl.textContent = String(totalMinutes);
+                        weekQuestionsEl.textContent = String(totalQuestions);
+
+                        // 近 7 天完全没有记录时展示空状态，避免出现全 0 图表
+                        const hasData = totalMinutes > 0 || totalQuestions > 0;
+                        const chartEmptyEl = container.querySelector('#studyChartEmpty');
+                        if (chartEmptyEl) chartEmptyEl.classList.toggle('d-none', hasData);
+                        if (chartCanvas) chartCanvas.classList.toggle('d-none', !hasData);
 
                         const detailBody = container.querySelector('#dailyDetailBody');
                         if (detailBody) {
-                            detailBody.innerHTML = days.map(item => `<tr>
-                                <td class="ps-4">${Utils.escapeHtml(item.date)}</td>
-                                <td>${Utils.number(item.study_minutes)} 分钟</td>
-                                <td class="pe-4">${Utils.number(item.questions)} 道</td>
-                            </tr>`).join('');
+                            if (!hasData) {
+                                detailBody.innerHTML = `<tr>
+                                    <td colspan="3" class="text-center text-secondary py-4">
+                                        最近 7 天还没有学习记录，点击「记录今天的学习」开始积累数据
+                                    </td>
+                                </tr>`;
+                            } else {
+                                detailBody.innerHTML = days.map(item => `<tr>
+                                    <td class="ps-4">${Utils.escapeHtml(item.date)}</td>
+                                    <td>${Utils.number(item.study_minutes)} 分钟</td>
+                                    <td class="pe-4">${Utils.number(item.questions)} 道</td>
+                                </tr>`).join('');
+                            }
                         }
 
                         if (!chartCanvas || typeof Chart === 'undefined') return;
-                        if (studyChart) studyChart.destroy();
+                        if (studyChart) {
+                            studyChart.destroy();
+                            studyChart = null;
+                        }
+                        if (!hasData) return;
                         studyChart = new Chart(chartCanvas, {
                             type: 'bar',
                             data: {
@@ -852,6 +1010,16 @@
                         });
                     }).catch(() => {
                         /* 图表加载失败不影响页面其余部分 */
+                    });
+                }
+
+                const focusStatBtn = container.querySelector('[data-action="focus-stat"]');
+                if (focusStatBtn) {
+                    focusStatBtn.addEventListener('click', () => {
+                        const minutesInput = container.querySelector('#statMinutes');
+                        if (!minutesInput) return;
+                        minutesInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        minutesInput.focus({ preventScroll: true });
                     });
                 }
 
@@ -929,6 +1097,9 @@
                                 <div class="small text-secondary mt-1">进度 ${progress}%</div>
                             </div>
                             <div class="d-flex gap-2 flex-shrink-0">
+                                <button class="btn btn-sm btn-outline-secondary" type="button" data-action="edit" data-id="${goal.id}">
+                                    <i class="bi bi-pencil-square me-1"></i>编辑
+                                </button>
                                 <button class="btn btn-sm btn-outline-primary" type="button" data-action="plan" data-id="${goal.id}">
                                     <i class="bi bi-magic me-1"></i>AI 规划
                                 </button>
@@ -941,6 +1112,13 @@
                 }
 
                 function bindGoalActions(goals) {
+                    listEl.querySelectorAll('[data-action="edit"]').forEach(button => {
+                        button.addEventListener('click', () => {
+                            const goal = goals.find(item => String(item.id) === String(button.dataset.id));
+                            if (goal) openGoalEditor(goal);
+                        });
+                    });
+
                     listEl.querySelectorAll('[data-action="delete"]').forEach(button => {
                         button.addEventListener('click', async () => {
                             if (!window.confirm('确定要删除这个学习目标吗？')) return;
@@ -2709,6 +2887,79 @@
             }
         },
 
+        /* ------------------------------ 资源详情 ------------------------------ */
+        'resource-detail': {
+            async render(container, resourceId) {
+                container.innerHTML = `<div class="container-fluid px-0">${Utils.loading('正在加载资源...')}</div>`;
+
+                let resource;
+                try {
+                    const result = await resourcesAPI.getResource(resourceId);
+                    resource = result.data || result;
+                } catch (err) {
+                    container.innerHTML = `<div class="container-fluid px-0">
+                        ${pageHeader('资源详情', '没有找到这条学习资源', '<a class="btn btn-outline-secondary btn-sm" href="#resources"><i class="bi bi-arrow-left me-1"></i>返回资源库</a>', '资源库')}
+                        ${Utils.errorBlock(friendlyError(err.message))}
+                    </div>`;
+                    return;
+                }
+
+                if (!resource) {
+                    container.innerHTML = `<div class="container-fluid px-0">
+                        ${pageHeader('资源详情', '资源不存在或已被删除', '<a class="btn btn-outline-secondary btn-sm" href="#resources"><i class="bi bi-arrow-left me-1"></i>返回资源库</a>', '资源库')}
+                    </div>`;
+                    return;
+                }
+
+                const TYPE_LABELS = {
+                    video: '视频', document: '文档', article: '文章',
+                    exercise: '练习', course: '课程', image: '图片'
+                };
+                const typeLabel = TYPE_LABELS[resource.resource_type] || resource.resource_type || '资源';
+                const externalUrl = /^https?:\/\//i.test(resource.content_url || '') ? resource.content_url : '';
+                const attachmentUrl = /^(https?:\/\/|\/)/i.test(resource.attachment_url || '') ? resource.attachment_url : '';
+
+                let contentHtml = '<p class="text-secondary mb-0">暂无正文内容。</p>';
+                if (resource.content) {
+                    contentHtml = window.DOMPurify
+                        ? DOMPurify.sanitize(resource.content)
+                        : Utils.escapeHtml(resource.content).replace(/\n/g, '<br>');
+                }
+
+                container.innerHTML = `<div class="container-fluid px-0">
+                    ${pageHeader('资源详情', resource.title || '未命名资源',
+                        '<a class="btn btn-outline-secondary btn-sm" href="#resources"><i class="bi bi-arrow-left me-1"></i>返回资源库</a>',
+                        '资源库')}
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">${Utils.escapeHtml(typeLabel)}</span>
+                                        ${resource.subject ? `<span class="badge text-bg-light">${Utils.escapeHtml(resource.subject)}</span>` : ''}
+                                        ${difficultyBadge(resource.difficulty)}
+                                        <span class="badge text-bg-light"><i class="bi bi-eye me-1"></i>${Utils.number(resource.view_count)}</span>
+                                    </div>
+                                    ${resource.description ? `<p class="text-secondary">${Utils.escapeHtml(resource.description)}</p>` : ''}
+                                    <hr>
+                                    <div class="rich-content">${contentHtml}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body p-4 d-grid gap-2">
+                                    ${externalUrl ? `<a class="btn btn-primary" href="${Utils.escapeHtml(externalUrl)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-play-circle me-1"></i>去学习</a>` : ''}
+                                    ${attachmentUrl ? `<a class="btn btn-outline-primary" href="${Utils.escapeHtml(attachmentUrl)}" target="_blank" rel="noopener noreferrer"><i class="bi bi-paperclip me-1"></i>查看附件</a>` : '<span class="small text-secondary">暂无附件</span>'}
+                                    <a class="btn btn-outline-secondary" href="#resources"><i class="bi bi-grid me-1"></i>返回资源库</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }
+        },
+
         /* ------------------------------ 学习资源 ------------------------------ */
         resources: {
             async render(container) {
@@ -2789,13 +3040,20 @@
                                     <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">${Utils.escapeHtml(typeLabel)}</span>
                                     <span class="small text-secondary"><i class="bi bi-eye me-1"></i>${Utils.escapeHtml(String(Utils.number(resource.view_count)))}</span>
                                 </div>
-                                <h6 class="fw-bold text-break">${Utils.escapeHtml(resource.title || '未命名资源')}</h6>
+                                <h6 class="fw-bold text-break">
+                                    <a class="text-reset text-decoration-none" href="#resource/${resource.id}">${Utils.escapeHtml(resource.title || '未命名资源')}</a>
+                                </h6>
                                 ${description}
-                                <div class="mt-auto d-flex flex-wrap gap-2">
+                                <div class="d-flex flex-wrap gap-2 mb-3">
                                     ${resource.subject ? `<span class="badge text-bg-light">${Utils.escapeHtml(resource.subject)}</span>` : ''}
                                     ${difficultyBadge(resource.difficulty)}
                                 </div>
-                                ${openLink}
+                                <div class="mt-auto d-flex flex-wrap gap-2">
+                                    <a class="btn btn-sm btn-primary" href="#resource/${resource.id}">
+                                        <i class="bi bi-file-text me-1"></i>查看详情
+                                    </a>
+                                    ${openLink.replace('btn-outline-primary', 'btn-outline-secondary')}
+                                </div>
                             </div>
                         </div>
                     </div>`;
@@ -3024,6 +3282,9 @@
                         galleryEl.innerHTML = `<div class="upload-grid">
                             ${images.map(item => `<div class="upload-item">
                                 <img src="${Utils.escapeHtml(item.thumbnail_url || item.url)}" alt="${Utils.escapeHtml(item.original_name || '图片')}" loading="lazy">
+                                <button class="upload-download" type="button" data-download="${item.id}" data-name="${Utils.escapeHtml(item.original_name || '')}" title="下载原图">
+                                    <i class="bi bi-download"></i>
+                                </button>
                                 <button class="upload-remove" type="button" data-delete="${item.id}" title="删除">
                                     <i class="bi bi-x-lg"></i>
                                 </button>
@@ -3059,6 +3320,19 @@
                 });
 
                 galleryEl.addEventListener('click', async event => {
+                    const downloadBtn = event.target.closest('[data-download]');
+                    if (downloadBtn) {
+                        downloadBtn.disabled = true;
+                        try {
+                            await uploadsAPI.downloadImage(downloadBtn.dataset.download, downloadBtn.dataset.name);
+                        } catch (err) {
+                            Utils.toast(friendlyError(err.message), 'danger');
+                        } finally {
+                            downloadBtn.disabled = false;
+                        }
+                        return;
+                    }
+
                     const btn = event.target.closest('[data-delete]');
                     if (!btn) return;
                     if (!window.confirm('确定删除这张图片吗？')) return;
@@ -3147,6 +3421,107 @@
             }
         },
 
+        /* ------------------------------ 坐姿历史 ------------------------------ */
+        'health/history': {
+            async render(container) {
+                container.innerHTML = `<div class="container-fluid px-0">
+                    ${pageHeader('坐姿记录', '按时间倒序展示最近的坐姿检测记录',
+                        '<a class="btn btn-outline-secondary btn-sm" href="#health"><i class="bi bi-arrow-left me-1"></i>返回坐姿检测</a>',
+                        '健康守护')}
+                    <div class="row g-3 mb-4" id="healthHistoryStats">${Utils.loading('正在加载历史记录...')}</div>
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white fw-semibold py-3 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-clock-history me-1 text-primary"></i>最近记录</span>
+                            <span class="small text-secondary">最多 50 条</span>
+                        </div>
+                        <div class="card-body p-0" id="healthHistoryBody">
+                            <div class="p-4 text-secondary small">正在加载…</div>
+                        </div>
+                    </div>
+                </div>`;
+
+                const statsEl = container.querySelector('#healthHistoryStats');
+                const bodyEl = container.querySelector('#healthHistoryBody');
+
+                try {
+                    const result = await healthAPI.getRecords(50);
+                    const records = result.data || [];
+
+                    if (!records.length) {
+                        statsEl.innerHTML = '';
+                        bodyEl.innerHTML = `<div class="empty-state text-center py-5">
+                            <i class="bi bi-activity fs-1 text-secondary"></i>
+                            <p class="mt-3 mb-3 text-secondary">还没有坐姿记录，去检测一次吧。</p>
+                            <a class="btn btn-primary btn-sm" href="#health">去坐姿检测</a>
+                        </div>`;
+                        return;
+                    }
+
+                    const scores = records
+                        .map(item => Number(item.posture_score))
+                        .filter(value => Number.isFinite(value));
+                    const average = scores.length
+                        ? (scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(1)
+                        : '—';
+                    const lowCount = scores.filter(value => value < 60).length;
+
+                    statsEl.innerHTML = `
+                        <div class="col-6 col-lg-4">
+                            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                                <div class="small text-secondary">记录总数</div>
+                                <div class="fs-3 fw-bold">${records.length}</div>
+                            </div></div>
+                        </div>
+                        <div class="col-6 col-lg-4">
+                            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                                <div class="small text-secondary">平均坐姿评分</div>
+                                <div class="fs-3 fw-bold">${average}</div>
+                            </div></div>
+                        </div>
+                        <div class="col-12 col-lg-4">
+                            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                                <div class="small text-secondary">低于 60 分的记录</div>
+                                <div class="fs-3 fw-bold">${lowCount}</div>
+                            </div></div>
+                        </div>`;
+
+                    bodyEl.innerHTML = `<div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">检测时间</th>
+                                    <th>坐姿评分</th>
+                                    <th>疲劳等级</th>
+                                    <th>用眼疲劳</th>
+                                    <th>头部姿态</th>
+                                    <th class="pe-4">备注</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${records.map(item => {
+                                    const score = Number(item.posture_score);
+                                    const badge = !Number.isFinite(score)
+                                        ? 'text-bg-light'
+                                        : (score >= 80 ? 'text-bg-success' : score >= 60 ? 'text-bg-warning' : 'text-bg-danger');
+                                    return `<tr>
+                                        <td class="ps-4 small text-secondary">${Utils.escapeHtml(Utils.formatDateTime(item.record_time))}</td>
+                                        <td><span class="badge ${badge}">${Number.isFinite(score) ? score.toFixed(1) : '—'}</span></td>
+                                        <td>${item.fatigue_level ?? '—'}</td>
+                                        <td>${item.eye_strain ?? '—'}</td>
+                                        <td class="small">${Utils.escapeHtml(item.head_pose || '—')}</td>
+                                        <td class="pe-4 small text-secondary">${Utils.escapeHtml(item.notes || '—')}</td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+                } catch (err) {
+                    statsEl.innerHTML = '';
+                    bodyEl.innerHTML = `<div class="p-4">${Utils.errorBlock(friendlyError(err.message))}</div>`;
+                }
+            }
+        },
+
         /* ------------------------------ 坐姿检测 ------------------------------ */
         health: {
             async render(container) {
@@ -3195,8 +3570,9 @@
                     </div>
 
                     <div class="card border-0 shadow-sm mt-4" id="postureHistoryCard">
-                        <div class="card-header bg-white fw-semibold py-3">
-                            <i class="bi bi-clock-history me-1 text-primary"></i>今日坐姿记录
+                        <div class="card-header bg-white fw-semibold py-3 d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-clock-history me-1 text-primary"></i>今日坐姿记录</span>
+                            <a class="small text-decoration-none" href="#health/history">查看全部历史</a>
                         </div>
                         <div class="card-body" id="postureHistory">${Utils.loading()}</div>
                     </div>
@@ -3763,7 +4139,12 @@
         },
 
         setActiveNav(route) {
-            const base = String(route).split('/')[0] || 'home';
+            let base;
+            if (String(route).indexOf('resource/') === 0) {
+                base = 'resources';
+            } else {
+                base = String(route).split('/')[0] || 'home';
+            }
             const hasExact = !!document.querySelector(`[data-nav-route="${route}"]`);
             const navRoute = hasExact ? route : base;
             document.querySelectorAll('.app-nav-group').forEach(group => group.classList.remove('is-current'));

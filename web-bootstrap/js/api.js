@@ -227,6 +227,27 @@
         },
         deleteImage: function (id) {
             return api.delete('/api/v1/uploads/images/' + encodeURIComponent(id));
+        },
+        downloadImage: async function (id, filename) {
+            // 下载接口需要 JWT，不能用普通 <a href>，先带 token 取 blob 再触发保存
+            var response = await fetchWithFallback('/api/v1/uploads/images/' + encodeURIComponent(id) + '/download', {
+                method: 'GET'
+            });
+            if (!response.ok) {
+                if (response.status === 401) {
+                    handleUnauthorized();
+                }
+                throw new Error(await parseErrorDetail(response));
+            }
+            var blob = await response.blob();
+            var objectUrl = URL.createObjectURL(blob);
+            var link = document.createElement('a');
+            link.href = objectUrl;
+            link.download = filename || ('image-' + id);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
         }
     };
 
@@ -246,6 +267,9 @@
         },
         createGoal: function (data) {
             return api.post('/api/v1/learning/goals', data);
+        },
+        updateGoal: function (id, data) {
+            return api.put('/api/v1/learning/goals/' + encodeURIComponent(id), data);
         },
         deleteGoal: function (id) {
             return api.delete('/api/v1/learning/goals/' + encodeURIComponent(id));
@@ -450,6 +474,9 @@
             if (opts.sortBy) query += '&sort_by=' + encodeURIComponent(opts.sortBy);
             if (opts.order) query += '&order=' + encodeURIComponent(opts.order);
             return api.get(query);
+        },
+        getResource: function (id) {
+            return api.get('/api/v1/resources/' + encodeURIComponent(id));
         }
     };
 
@@ -460,6 +487,9 @@
         },
         recordPosture: function (payload) {
             return api.post('/api/v1/health/posture/record', payload);
+        },
+        getRecords: function (limit) {
+            return api.get('/api/v1/health/records?limit=' + (limit || 50));
         }
     };
 

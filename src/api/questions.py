@@ -1,6 +1,7 @@
 ﻿from datetime import datetime, timedelta
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
@@ -115,8 +116,11 @@ def create_wrong_question(
     ).first()
     
     if existing_question:
-        # 如果存在，可以更新或者直接返回
-        return {"success": True, "data": existing_question.to_dict(), "message": "该题目已在错题本中"}
+        # 已存在时返回 200，避免重复提交被当成"新建成功"
+        return JSONResponse(
+            status_code=200,
+            content={"success": True, "data": existing_question.to_dict(), "message": "该题目已在错题本中"},
+        )
 
     new_question = WrongQuestion(
         user_id=current_user.id,

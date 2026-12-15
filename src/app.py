@@ -127,6 +127,13 @@ app.include_router(admin.router, prefix="/admin", tags=["后台管理"], include
 app.include_router(admin_api.router, prefix="/api/v1/admin", tags=["管理员API"])
 
 # ========================================
+# SQLAdmin 管理后台（/sqladmin）
+# ========================================
+from src.admin_sqladmin import setup_sqladmin
+
+setup_sqladmin(app)
+
+# ========================================
 # 静态文件服务（前端页面）- 必须放在最后！
 # ========================================
 # 用户上传图片（UUID 重命名后的落盘文件）

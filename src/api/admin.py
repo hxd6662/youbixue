@@ -91,7 +91,7 @@ def _paginate(total: int, page: int, limit: int) -> dict:
 def login_page(request: Request, db: Session = Depends(get_db)):
     if _decode_admin(request, db):
         return RedirectResponse("/admin", status_code=303)
-    return templates.TemplateResponse("admin/login.html", {"request": request, "error": None})
+    return templates.TemplateResponse(request, "admin/login.html", {"request": request, "error": None})
 
 
 @router.post("/login", response_class=HTMLResponse)
@@ -104,6 +104,7 @@ def login_submit(
     user = db.query(User).filter(User.username == username).first()
     if not user or not verify_password(password, user.password_hash) or user.role != "admin":
         return templates.TemplateResponse(
+            request,
             "admin/login.html",
             {"request": request, "error": "账号或密码错误，或该账号不是管理员"},
             status_code=401,
@@ -165,6 +166,7 @@ def dashboard(request: Request, admin: User = Depends(require_admin_page), db: S
     recent_users = db.query(User).order_by(User.created_at.desc()).limit(6).all()
 
     return templates.TemplateResponse(
+        request,
         "admin/dashboard.html",
         _ctx(
             request,
@@ -214,6 +216,7 @@ def users_page(
         })
 
     return templates.TemplateResponse(
+        request,
         "admin/users.html",
         _ctx(request, admin, "users", rows=rows, pager=pager, q=q, sort=sort, order=order,
              query_base=urlencode({"q": q, "sort": sort, "order": order})),
@@ -291,6 +294,7 @@ def resources_page(
     resources = query.offset((page - 1) * 10).limit(10).all()
 
     return templates.TemplateResponse(
+        request,
         "admin/resources.html",
         _ctx(request, admin, "resources", resources=resources, pager=pager, q=q, subject=subject,
              sort=sort, order=order, subjects=SUBJECTS,
@@ -301,6 +305,7 @@ def resources_page(
 @router.get("/resources/new", response_class=HTMLResponse)
 def resource_new(request: Request, admin: User = Depends(require_admin_page)):
     return templates.TemplateResponse(
+        request,
         "admin/resource_form.html",
         _ctx(request, admin, "resources", resource=None, subjects=SUBJECTS,
              types=RESOURCE_TYPES, difficulties=DIFFICULTIES),
@@ -314,6 +319,7 @@ def resource_edit(resource_id: int, request: Request, admin: User = Depends(requ
     if not resource:
         raise HTTPException(status_code=404, detail="资源不存在")
     return templates.TemplateResponse(
+        request,
         "admin/resource_form.html",
         _ctx(request, admin, "resources", resource=resource, subjects=SUBJECTS,
              types=RESOURCE_TYPES, difficulties=DIFFICULTIES),
@@ -417,6 +423,7 @@ def uploads_page(
         rows.append({"file": f, "owner": owner.username if owner else "已注销"})
 
     return templates.TemplateResponse(
+        request,
         "admin/uploads.html",
         _ctx(request, admin, "uploads", rows=rows, pager=pager, query_base=""),
     )

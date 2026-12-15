@@ -71,6 +71,7 @@ class LearningResource(Base):
     resource_type = Column(String(50), nullable=False, index=True)
     content_url = Column(String(500), nullable=True)
     content = Column(Text, nullable=True)
+    attachment_url = Column(String(500), nullable=True)
     knowledge_points = Column(JSON, nullable=True)
     subject = Column(String(50), nullable=True, index=True)
     difficulty = Column(String(20), default="medium", nullable=False)
@@ -87,6 +88,7 @@ class LearningResource(Base):
             "resource_type": self.resource_type,
             "content_url": self.content_url,
             "content": self.content,
+            "attachment_url": self.attachment_url,
             "knowledge_points": self.knowledge_points,
             "subject": self.subject,
             "difficulty": self.difficulty,

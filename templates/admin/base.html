@@ -63,6 +63,9 @@
         <a class="admin-nav-link {% if active == 'uploads' %}active{% endif %}" href="/admin/uploads">
             <i class="bi bi-images"></i>上传管理
         </a>
+        <a class="admin-nav-link" href="/sqladmin" target="_blank" rel="noopener">
+            <i class="bi bi-database-gear"></i>SQLAdmin（高级）
+        </a>
     </nav>
     <div class="admin-sidebar-footer">
         <div class="mb-2">当前管理员：{{ admin.nickname or admin.username }}</div>

@@ -21,6 +21,9 @@ python-dotenv==1.2.2
 # 数据校验
 pydantic==2.11.1
 
+# 管理后台
+sqladmin==0.34.0
+
 # AI（DeepSeek / 阿里云百炼 OpenAI 兼容接口）
 openai==2.29.0
 
