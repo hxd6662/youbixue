@@ -75,7 +75,7 @@ def start_server():
     time.sleep(2)
     
     try:
-        subprocess.run([sys.executable, "src/app.py"], check=True)
+        subprocess.run([sys.executable, "main.py"], check=True)
     except KeyboardInterrupt:
         print("\n\nServer stopped!")
     except Exception as e:

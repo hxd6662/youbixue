@@ -1,0 +1,47 @@
+{% extends "frontend/base.html" %}
+
+{% block html_attrs %} data-bs-theme="light"{% endblock %}
+{% block title %}优必学 · 青少年智能学习平台{% endblock %}
+{% block description %}基于 FastAPI + Bootstrap 5 的青少年智能学习平台{% endblock %}
+
+{% block head_extra %}
+    <!-- KaTeX 数学公式 -->
+    <link rel="stylesheet" href="/bootstrap/vendor/katex/katex.min.css">
+    <!-- 自定义样式 -->
+    <link rel="stylesheet" href="/bootstrap/css/style.css?v=20261216lxt1">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var mode = saved || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', mode);
+                if (mode === 'dark') {
+                    var link = document.createElement('link');
+                    link.id = 'themeDark';
+                    link.rel = 'stylesheet';
+                    link.href = '/bootstrap/css/theme-dark.css?v=20261215a';
+                    document.head.appendChild(link);
+                }
+            } catch (e) { /* 忽略 */ }
+        })();
+    </script>
+{% endblock %}
+
+{% block body %}
+{% include "frontend/partials/bootstrap_shell.html" %}
+{% endblock %}
+
+{% block scripts %}
+<!-- Bootstrap 5.3.3 JS Bundle（含 Popper，本地化） -->
+<script src="/bootstrap/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<!-- 图表 / Markdown / 公式渲染（本地化） -->
+<script src="/bootstrap/vendor/chartjs/chart.umd.js"></script>
+<script src="/bootstrap/vendor/marked/marked.min.js"></script>
+<script src="/bootstrap/vendor/dompurify/purify.min.js"></script>
+<script src="/bootstrap/vendor/katex/katex.min.js"></script>
+<script src="/bootstrap/vendor/katex/auto-render.min.js"></script>
+<!-- 业务脚本 -->
+<script src="/bootstrap/js/bg-gl.js?v=20261215a"></script>
+<script src="/bootstrap/js/api.js?v=20261216fix1"></script>
+<script src="/bootstrap/js/app.js?v=20261216fix1"></script>
+{% endblock %}

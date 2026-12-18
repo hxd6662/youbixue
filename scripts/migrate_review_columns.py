@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from sqlalchemy import text
-from src.storage.database.mysql_db import get_session, get_engine
+from database import get_session, get_engine
 
 def migrate():
     engine = get_engine()

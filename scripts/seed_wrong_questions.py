@@ -5,9 +5,9 @@ from datetime import datetime, timedelta
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.storage.database.mysql_db import get_session
-from src.models.question import WrongQuestion
-from src.models.user import User
+from database import get_session
+from models.question import WrongQuestion
+from models.user import User
 
 subjects = ["语文", "数学", "英语", "物理", "化学", "生物", "历史", "地理", "政治"]
 difficulties = ["easy", "medium", "hard"]

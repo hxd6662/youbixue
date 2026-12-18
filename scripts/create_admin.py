@@ -11,8 +11,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from passlib.context import CryptContext
 
-from src.models.user import User
-from src.storage.database.mysql_db import get_session
+from models.user import User
+from database import get_session
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 

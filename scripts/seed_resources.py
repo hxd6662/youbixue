@@ -6,8 +6,8 @@ from urllib.parse import quote
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.storage.database.mysql_db import get_session
-from src.models.question import LearningResource
+from database import get_session
+from models.question import LearningResource
 
 difficulties = ["easy", "medium", "hard"]
 

@@ -8,7 +8,7 @@ project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from src.storage.database.mysql_db import get_engine
+from database import get_engine
 
 
 def main() -> None:

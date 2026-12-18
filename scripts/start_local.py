@@ -34,10 +34,10 @@ def main():
     import uvicorn
     from passlib.context import CryptContext
 
-    import src.models  # noqa: F401  确保所有表注册到 Base.metadata
+    import models  # noqa: F401  确保所有表注册到 Base.metadata
     from src.app import app
-    from src.models.user import User
-    from src.storage.database.mysql_db import get_session, init_db
+    from models.user import User
+    from database import get_session, init_db
 
     init_db()
 

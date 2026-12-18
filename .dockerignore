@@ -7,3 +7,9 @@ uploads/
 .venv
 venv
 node_modules
+
+.local/
+*.sqlite3*
+*.db
+.env.*
+!.env.example

@@ -13,4 +13,4 @@ COPY . .
 EXPOSE 8001
 
 # 先建表再启动服务
-CMD ["sh", "-c", "python scripts/init_db.py && python src/app.py"]
+CMD ["sh", "-c", "python scripts/init_db.py && python main.py"]

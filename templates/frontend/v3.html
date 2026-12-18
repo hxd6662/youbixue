@@ -1,0 +1,27 @@
+{% extends "frontend/base.html" %}
+
+{% block color_scheme %}dark light{% endblock %}
+{% block title %}优必学 · 让每一次提问都有回应{% endblock %}
+{% block description %}优必学是面向青少年的 AI 学习平台：拍照搜题、学科 AI 教师、错题复习与坐姿守护。{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/v3/css/style.css?v=20261209g">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "/v3/vendor/three/three.module.js"
+        }
+    }
+    </script>
+{% endblock %}
+
+{% block body %}
+{% include "frontend/partials/v3_shell.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/bootstrap/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script type="module" src="/v3/js/hero-gl.js"></script>
+<script src="/v3/js/site.js"></script>
+{% endblock %}

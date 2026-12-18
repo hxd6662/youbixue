@@ -10,6 +10,7 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+.pytest_cache/
 
 # 用户上传的图片
 uploads/
@@ -19,3 +20,9 @@ uploads/
 .idea/
 .DS_Store
 Thumbs.db
+
+.local/
+*.sqlite3*
+*.db
+.env.*
+!.env.example

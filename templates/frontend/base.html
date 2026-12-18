@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN"{% block html_attrs %}{% endblock %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="{% block color_scheme %}light dark{% endblock %}">
+    <title>{% block title %}优必学 · 青少年智能学习平台{% endblock %}</title>
+    <meta name="description" content="{% block description %}基于 FastAPI + Bootstrap 5 的青少年智能学习平台{% endblock %}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+
+    {# 公共静态框架：Bootstrap 5.3.3 与图标库（本地化，断网可用） #}
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/bootstrap/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    {% block head_extra %}{% endblock %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+{% block body %}{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

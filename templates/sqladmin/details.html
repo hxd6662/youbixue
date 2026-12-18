@@ -1,0 +1,4 @@
+{% extends "sqladmin_original/details.html" %}
+{% block content %}
+  {{ super() | replace("Id:", "编号：", 1) }}
+{% endblock %}

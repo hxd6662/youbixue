@@ -3,12 +3,8 @@ import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.storage.database.mysql_db import init_db, get_engine, Base
-from src.models.user import User
-from src.models.learning import LearningStat, LearningGoal
-from src.models.question import WrongQuestion, LearningResource
-from src.models.health import HealthRecord, AIConversation, WeeklyHealthSummary
-from src.models.animation import AnimationRecord
+from database import init_db, get_engine, Base
+import models  # noqa: F401  导入全部 SQLModel 表模型，确保注册到 Base.metadata
 
 def init_database():
     print("开始初始化数据库...")

@@ -14,9 +14,9 @@ from datetime import date, timedelta
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.models.learning import LearningStat
-from src.models.user import User
-from src.storage.database.mysql_db import get_session
+from models.learning import LearningStat
+from models.user import User
+from database import get_session
 
 # 近 7 天每天的学习时长区间（分钟）与做题量区间
 MINUTE_RANGE = (30, 120)
