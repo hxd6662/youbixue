@@ -562,10 +562,10 @@
      * Pages
      * ================================================================ */
     // Shared image input for subject teachers and photo search.
-    function bindQuestionImage(host, accept, blocked = () => false) {
+    function bindQuestionImage(host, accept, blocked = () => false, cameraLabel = '拍照') {
         host.innerHTML = `
             <div class="d-flex gap-2 flex-wrap">
-                <button type="button" class="btn btn-primary btn-sm" data-camera><i class="bi bi-camera me-1"></i>拍照</button>
+                <button type="button" class="btn btn-primary btn-sm" data-camera><i class="bi bi-camera me-1"></i>${cameraLabel}</button>
                 <button type="button" class="btn btn-outline-primary btn-sm" data-upload><i class="bi bi-image me-1"></i>上传图片</button>
                 <input type="file" accept="image/*" hidden>
                 <input type="file" accept="image/*" capture="environment" hidden>
@@ -1650,8 +1650,10 @@
                                 <div class="card-body p-4">
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold" for="newQuestionText">题目内容</label>
-                                        <textarea class="form-control" id="newQuestionText" rows="6" maxlength="2000"
-                                                  placeholder="把题目完整抄写或粘贴到这里" required></textarea>
+                                        <div id="newQuestionImage" class="mb-2"></div>
+                                        <textarea class="form-control" id="newQuestionText" rows="6" maxlength="5000"
+                                                  placeholder="拍照后，题目会填在这里。也可以直接输入或粘贴。" required></textarea>
+                                        <div class="form-text">只拍题目，避开姓名和人脸。识别后请核对数字和符号。</div>
                                     </div>
                                     <div class="row g-3">
                                         <div class="col-md-6">
@@ -1709,9 +1711,23 @@
                 const form = container.querySelector('#newQuestionForm');
                 const errorEl = container.querySelector('#newQuestionError');
                 const submitBtn = form.querySelector('button[type="submit"]');
+                const editor = form.querySelector('#newQuestionText');
+                const images = bindQuestionImage(form.querySelector('#newQuestionImage'), (_, text) => {
+                    const draft = editor.value.trim() ? editor.value + '\n' + text : text;
+                    if (draft.length > editor.maxLength) return '合并后超过 5000 字，请分题拍摄。原内容已保留。';
+                    editor.value = draft;
+                    editor.focus();
+                    editor.setSelectionRange(draft.length, draft.length);
+                    errorEl.classList.add('d-none');
+                    return '已填入题目，核对后再保存。';
+                }, () => submitBtn.disabled, '拍照识别题目');
 
                 form.addEventListener('submit', async event => {
                     event.preventDefault();
+                    if (images.pending()) {
+                        Utils.toast('请先完成拍照或等待识别结束。', 'warning');
+                        return;
+                    }
                     errorEl.classList.add('d-none');
 
                     const questionText = container.querySelector('#newQuestionText').value.trim();
@@ -2097,7 +2113,7 @@
                             : ''}
                         <div class="border-top pt-3 mt-3">
                             <h6 class="fw-bold">复习评分</h6>
-                            <p class="small text-secondary">请根据当前掌握程度给自己评分，系统会据此安排下次复习。</p>
+                            <p class="small text-secondary">先试着独立解答，再选择掌握程度。评分后会自动安排下次复习。</p>
                             <div class="d-flex flex-wrap gap-2" data-quality-group>
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-quality="0">完全不会</button>
                                 <button type="button" class="btn btn-sm btn-outline-warning" data-quality="1">勉强理解</button>
@@ -2782,6 +2798,7 @@
                         : '<i class="bi bi-send me-1"></i>发送';
                 }
 
+                const drafts = new Map();
                 const images = bindQuestionImage(container.querySelector('#teacherImage'), (_, text) => {
                     const draft = [input.value, text].filter(Boolean).join('\n');
                     if (draft.length > input.maxLength) return '题目过长，请分段拍摄。';
@@ -2792,7 +2809,8 @@
 
                 async function selectTeacher(teacher) {
                     images.reset();
-                    if (currentTeacher?.id !== teacher.id) input.value = '';
+                    if (currentTeacher) drafts.set(currentTeacher.id, input.value);
+                    input.value = drafts.get(teacher.id) || '';
                     if (controller) {
                         controller.abort();
                         controller = null;
@@ -2968,15 +2986,16 @@
         /* ------------------------------ 拍照搜题 ------------------------------ */
         'photo-search': {
             render(container) {
-                const user = Auth.getUser();
-                const key = 'photoHistory:' + (user.id ?? user.username);
-                let history = [];
-                try { history = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
-                if (!Array.isArray(history)) history = [];
+                const endpoint = '/api/v1/questions/photos';
+                let pending = Promise.resolve();
+                let revision = 0;
                 container.innerHTML = `
-                    ${pageHeader('拍照搜题', '拍照、上传或拖入题图后自动识别并显示解析', '<button class="btn btn-outline-primary" id="photoHistory" aria-expanded="false" aria-controls="historyList"><i class="bi bi-clock-history me-1"></i>历史</button>')}
+                    ${pageHeader('拍照搜题', '拍下题目，查看解析，把难题留给下次复习。', '<button class="btn btn-outline-primary" id="photoHistory" aria-expanded="false" aria-controls="historyList"><i class="bi bi-clock-history me-1"></i>历史</button>')}
                     <div id="historyList" class="card mb-3 p-3" hidden></div>
                     <div class="card border-0 shadow-sm mb-3 p-4" id="dropZone">
+                        <div class="scan-symbol"><i class="bi bi-camera"></i></div>
+                        <h2 class="h5 fw-bold">拍照或拖入一道题</h2>
+                        <p class="small text-secondary">让题干和图表完整入镜，识别后自动展示解析</p>
                         <div id="photoTools"></div>
                         <small class="text-secondary">支持 JPG、PNG、WebP、GIF，最大 8 MB</small>
                         <a class="small mt-2" href="#questions/new">手动录题</a>
@@ -2993,34 +3012,70 @@
                     Pages.photoResult.render(output);
                     output.scrollIntoView({block:'nearest'});
                 }
-                function save() {
-                    try { localStorage.setItem(key, JSON.stringify(history, (k,v) => k === "pendingSave" ? undefined : v)); }
-                    catch { Utils.toast('浏览器存储空间不足，历史未保存', 'warning'); }
-                }
                 const tools = bindQuestionImage(zone.querySelector('#photoTools'), (data, text) => {
-                    const item = {data, text, time: Date.now()};
-                    history = [item, ...history].slice(0,30);
-                    save();
+                    const item = {data, text};
+                    pending = window.API.api.post(endpoint, {text, analysis: data.ai_analysis || ''})
+                        .then(record => { item.id = record.id; })
+                        .catch(() => Utils.toast('本次解析未存入历史，请保留当前页面。', 'warning'));
                     show(item);
                 });
-                output.addEventListener('saved', save);
+                output.addEventListener('saved', event => {
+                    const item = event.detail;
+                    pending = pending.then(() => {
+                        if (item.id) return window.API.api.put(endpoint + '/' + item.id + '/wrong/' + item.questionId);
+                    }).catch(() => Utils.toast('错题已保存，历史关联未更新。', 'warning'));
+                });
                 zone.ondragover = e => e.preventDefault();
                 zone.ondrop = e => {
                     e.preventDefault();
                     tools.search(e.dataTransfer.files[0]);
                 };
-                toggle.onclick = () => {
+                toggle.onclick = async () => {
+                    const current = ++revision;
                     list.hidden = !list.hidden;
                     toggle.setAttribute('aria-expanded', String(!list.hidden));
                     if (list.hidden) return;
-                    list.textContent = history.length ? '此浏览器最近 30 条搜题记录' : '暂无搜题记录';
-                    history.forEach(item => {
-                        const row = document.createElement('button');
-                        row.className = 'btn text-start text-truncate border-bottom';
-                        row.textContent = new Date(item.time).toLocaleString('zh-CN') + ' · ' + item.text;
-                        row.onclick = () => { tools.reset(); show(item); };
-                        list.appendChild(row);
-                    });
+                    list.textContent = '正在读取历史…';
+                    try {
+                        await pending;
+                        const {data} = await window.API.api.get(endpoint);
+                        if (current !== revision || !list.isConnected) return;
+                        list.innerHTML = '<h2 class="h6 fw-bold">最近搜过的题</h2>';
+                        if (!data.length) {
+                            list.append('还没有记录。首次识别后，题干和解析将保存在这里。');
+                            return;
+                        }
+                        const filter = document.createElement('input');
+                        filter.type = 'search';
+                        filter.className = 'form-control mb-2';
+                        filter.placeholder = '在最近 30 道题中搜索';
+                        filter.setAttribute('aria-label', '搜索题干');
+                        list.append(filter);
+                        const rows = data.map(item => {
+                            const row = document.createElement('button');
+                            row.className = 'photo-row';
+                            const name = document.createElement('span');
+                            name.className = 'text-truncate';
+                            name.textContent = item.text;
+                            const meta = document.createElement('small');
+                            meta.textContent = (item.questionId ? '已入错题本 · ' : '') +
+                                new Date(item.time).toLocaleString('zh-CN', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+                            row.append(name, meta);
+                            row.onclick = () => { tools.reset(); show(item); };
+                            list.append(row);
+                            return row;
+                        });
+                        const empty = document.createElement('small');
+                        empty.textContent = '没有匹配的题目，试试其他关键词。';
+                        empty.hidden = true;
+                        list.append(empty);
+                        filter.oninput = () => {
+                            rows.forEach(row => row.hidden = !row.firstChild.textContent.toLowerCase().includes(filter.value.trim().toLowerCase()));
+                            empty.hidden = rows.some(row => !row.hidden);
+                        };
+                    } catch {
+                        if (current === revision) list.textContent = '读取失败，请关闭历史后重新打开。';
+                    }
                 };
             }
         },
@@ -3030,7 +3085,7 @@
                 const result = lastPhotoResult;
                 const data = result ? result.data : null;
                 const analysis = data ? data.ai_analysis || '' : '';
-                const questionText = data ? Utils.extractQuestionText(data) : '';
+                const questionText = result?.text || (data ? Utils.extractQuestionText(data) : '');
                 const canSave = questionText && !analysis.includes('未识别到题目');
                 const isVision = data && data.source === 'qwen-vl';
                 container.innerHTML = `<div class="container-fluid px-0">
@@ -3097,7 +3152,7 @@
                     result.pendingSave = questionsAPI.createWrong({ question_text: confirmedText, analysis }).then(saved => {
                         result.questionText = saved.data.question_text;
                         result.questionId = saved.data.id;
-                        container.dispatchEvent(new Event('saved'));
+                        container.dispatchEvent(new CustomEvent('saved', {detail: result}));
                         return saved;
                     }).finally(() => {
                         result.pendingSave = null;

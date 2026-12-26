@@ -7,7 +7,7 @@ from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models.question import WrongQuestion, LearningResource
+from models.question import WrongQuestion, LearningResource, PhotoSearchRecord
 from models.user import User
 from routers.auth import get_current_user
 from services.ai_service import get_photo_search_service
@@ -376,3 +376,43 @@ def ai_solve_question(
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"AI解题失败: {str(e)}")
+
+
+
+class PhotoDraft(BaseModel):
+    text: QuestionText
+    analysis: LongText = ""
+
+
+@router.post("/photos", status_code=201)
+def save_photo(draft: PhotoDraft, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    row = PhotoSearchRecord(user_id=user.id, question_text=draft.text, analysis=draft.analysis)
+    db.add(row)
+    db.flush()
+    records = db.query(PhotoSearchRecord).filter_by(user_id=user.id)
+    for old in records.order_by(PhotoSearchRecord.id.desc()).offset(30).all():
+        db.delete(old)
+    db.commit()
+    return {"id": row.id}
+
+
+@router.get("/photos")
+def photo_history(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rows = db.query(PhotoSearchRecord).filter_by(user_id=user.id).order_by(PhotoSearchRecord.id.desc()).limit(30)
+    return {"data": [
+        {"id": row.id, "text": row.question_text, "time": row.created_at.isoformat() + "Z",
+         "questionId": row.question_id, "data": {"ocr_text": row.question_text, "ai_analysis": row.analysis}}
+        for row in rows
+    ]}
+
+
+@router.put("/photos/{record_id}/wrong/{question_id}")
+def link_photo(record_id: int, question_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    row = db.query(PhotoSearchRecord).filter_by(user_id=user.id, id=record_id).first()
+    question = db.query(WrongQuestion).filter_by(user_id=user.id, id=question_id).first()
+    if not row or not question:
+        raise HTTPException(404, "未找到搜题记录或错题")
+    row.question_id = question.id
+    row.question_text = question.question_text
+    db.commit()
+    return {"success": True}

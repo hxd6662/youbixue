@@ -1,11 +1,12 @@
 {% extends "admin/base.html" %}
-{% block title %}{% if resource %}编辑资源{% else %}新增资源{% endif %}{% endblock %}
-{% block heading %}{% if resource %}编辑资源 #{{ resource.id }}{% else %}新增学习资源{% endif %}{% endblock %}
+{% block title %}{% if resource and resource.id %}编辑资源{% else %}新增资源{% endif %}{% endblock %}
+{% block heading %}{% if resource and resource.id %}编辑资源 #{{ resource.id }}{% else %}新增学习资源{% endif %}{% endblock %}
 {% block subheading %}Jinja2 服务端渲染表单，提交后直接落库{% endblock %}
 
 {% block content %}
 <div class="admin-panel p-3 p-md-4">
-    <form method="post" action="{% if resource %}/admin/resources/{{ resource.id }}{% else %}/admin/resources{% endif %}">
+    {% if error %}<div role="alert" class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" action="{% if resource and resource.id %}/admin/resources/{{ resource.id }}{% else %}/admin/resources{% endif %}">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="row g-3">
             <div class="col-md-8">
@@ -54,7 +55,7 @@
             </div>
             <div class="col-12 d-flex gap-2">
                 <button class="btn btn-primary" type="submit">
-                    <i class="bi bi-check2 me-1"></i>{% if resource %}保存修改{% else %}创建资源{% endif %}
+                    <i class="bi bi-check2 me-1"></i>{% if resource and resource.id %}保存修改{% else %}创建资源{% endif %}
                 </button>
                 <a class="btn btn-outline-secondary" href="/admin/resources">取消</a>
             </div>

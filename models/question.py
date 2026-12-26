@@ -156,3 +156,15 @@ class LearningResource(Base, table=True):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+
+
+
+class PhotoSearchRecord(Base, table=True):
+    __tablename__ = "photo_search_records"
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(sa_column=Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False))
+    question_id: Optional[int] = Field(default=None, sa_column=Column(Integer, ForeignKey("wrong_questions.id", ondelete="SET NULL")))
+    question_text: str = Field(sa_column=Column(Text, nullable=False))
+    analysis: str = Field(sa_column=Column(Text, nullable=False))
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_column=Column(DateTime, nullable=False))

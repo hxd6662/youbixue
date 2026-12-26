@@ -1,4 +1,4 @@
-"""SQLAdmin 管理后台：覆盖 10 张业务表的模型管理入口。
+"""SQLAdmin 管理后台：覆盖 11 张业务表的模型管理入口。
 
 入口：/sqladmin
 登录复用 users 表中的管理员账号（role == 'admin'），与前台 JWT 登录相互独立。
@@ -17,7 +17,7 @@ from routers.auth import verify_password
 from models.animation import AnimationRecord
 from models.health import AIConversation, HealthRecord, WeeklyHealthSummary
 from models.learning import LearningGoal, LearningStat
-from models.question import LearningResource, WrongQuestion
+from models.question import LearningResource, PhotoSearchRecord, WrongQuestion
 from models.upload import UploadedFile
 from models.user import User
 from database import get_engine, get_session
@@ -442,6 +442,31 @@ class AnimationRecordAdmin(ModelView, model=AnimationRecord):
     can_delete = True
 
 
+class PhotoSearchRecordAdmin(ModelView, model=PhotoSearchRecord):
+    name = "拍照搜题记录"
+    name_plural = "拍照搜题记录"
+    icon = "fa-solid fa-camera"
+    category = "文件与对话"
+
+    column_labels = {
+        **COMMON_LABELS, "question_id": "关联错题编号", "question_text": "题目内容",
+        "analysis": "解析内容", "created_at": "搜题时间",
+    }
+    column_list = [
+        PhotoSearchRecord.id,
+        PhotoSearchRecord.user_id,
+        PhotoSearchRecord.question_id,
+        PhotoSearchRecord.question_text,
+        PhotoSearchRecord.created_at,
+    ]
+    column_searchable_list = [PhotoSearchRecord.question_text]
+    column_sortable_list = [PhotoSearchRecord.id, PhotoSearchRecord.created_at]
+    can_create = False
+    can_edit = False
+    can_delete = True
+    can_export = True
+
+
 def setup_sqladmin(app) -> Admin:
     admin = Admin(
         app,
@@ -463,5 +488,6 @@ def setup_sqladmin(app) -> Admin:
     admin.add_view(WeeklyHealthSummaryAdmin)
     admin.add_view(UploadedFileAdmin)
     admin.add_view(AIConversationAdmin)
+    admin.add_view(PhotoSearchRecordAdmin)
     admin.add_view(AnimationRecordAdmin)
     return admin

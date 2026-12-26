@@ -2,16 +2,15 @@ services:
   db:
     image: mysql:8.0
     container_name: youbixue-db
+    restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD: youbixue123
-      MYSQL_DATABASE: learning_platform
-    ports:
-      - "3306:3306"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中配置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-learning_platform}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pyoubixue123"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -19,18 +18,21 @@ services:
   web:
     build: .
     container_name: youbixue-web
+    restart: unless-stopped
+    # .env 中的变量全部注入容器（AI Key、SECRET_KEY 等）
+    env_file:
+      - .env
     environment:
       MYSQL_HOST: db
       MYSQL_PORT: 3306
       MYSQL_USER: root
-      MYSQL_PASSWORD: youbixue123
-      MYSQL_DATABASE: learning_platform
-      SECRET_KEY: ${SECRET_KEY:-please-change-this-secret-key}
-      DEEPSEEK_API_KEY_ASSISTANT: ${DEEPSEEK_API_KEY_ASSISTANT:-}
-      DEEPSEEK_API_KEY_PHOTO_SEARCH: ${DEEPSEEK_API_KEY_PHOTO_SEARCH:-}
-      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
-      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode/v1}
-      QWEN_VL_MODEL: ${QWEN_VL_MODEL:-qwen3-vl-plus}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中配置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-learning_platform}
+      HOST: 0.0.0.0
+      PORT: 8001
+    volumes:
+      # 用户上传的图片持久化到宿主机
+      - ./uploads:/app/uploads
     ports:
       - "8001:8001"
     depends_on:

@@ -65,6 +65,7 @@ FIELD_LABELS = {
     "sort_by": "排序字段", "order": "排序方向", "mastery_level": "掌握等级",
     "is_mastered": "掌握状态", "image_type": "图片类型", "images": "图片列表",
     "image_urls": "图片地址列表", "summary_id": "周报编号", "target_date": "目标日期",
+    "text": "题目内容", "question_id": "关联错题",
 }
 
 _CN_PREFIX = ("不能", "必须", "长度", "格式")

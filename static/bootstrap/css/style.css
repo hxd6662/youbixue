@@ -1929,3 +1929,70 @@ pre.pre-wrap {
         transition: none !important;
     }
 }
+
+/* Question capture and review */
+#dropZone {
+    text-align: center;
+    background: radial-gradient(ellipse at top, rgba(74,128,250,.10), transparent 74%), var(--bs-body-bg);
+    outline: 1px dashed rgba(80,137,239,.42);
+    outline-offset: -10px;
+    border-radius: 22px;
+}
+#dropZone .scan-symbol {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    margin: 12px auto 18px;
+    font-size: 28px;
+    color: white;
+    border-radius: 19px;
+    background: linear-gradient(135deg,#0877e4,#5955df);
+    box-shadow: 0 9px 24px #316de42b;
+}
+#photoTools > .d-flex { justify-content: center; }
+#photoTools button { padding: .65rem 1.4rem; border-radius: 12px; font-weight: 600; }
+#photoTools { margin-bottom: .8rem; }
+#historyList { max-height: min(55vh, 460px); overflow-y: auto; }
+#historyList > * { flex-shrink: 0; }
+.photo-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 10px;
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-bottom: 1px solid var(--bs-border-color);
+    text-align: left;
+}
+.photo-row small { color: var(--bs-secondary-color); flex-shrink: 0; }
+.photo-row:hover, .photo-row:focus-visible { background: rgba(63,134,242,.10); }
+[data-quality-group] button {
+    flex: 1 1 94px;
+    min-height: 46px;
+    border-radius: 12px;
+    font-weight: 600;
+    background-color: color-mix(in srgb, currentColor 6%, transparent);
+    border-color: color-mix(in srgb, currentColor 26%, transparent);
+}
+[data-quality-group] button:not(:hover) { color: var(--bs-body-color); }
+[data-quality-group] button::before {
+    display: inline-block;
+    content: attr(data-quality);
+    margin-right: 6px;
+    font-weight: 700;
+    color: var(--bs-btn-color);
+}
+[data-quality-group] button:hover { background: var(--bs-btn-hover-bg); }
+[data-quality-group] button:hover::before { color: inherit; }
+#chatForm button, #teacherImage button, #teacherSend { min-height: 38px; border-radius: 11px; }
+#teacherInput, #chatInput, #photoQuestionText { border-radius: 14px; padding: 12px 15px; }
+#teacherForm > div { min-width: 0; }
+#teacherSend { flex-shrink: 0; }
+@media (max-width: 575px) {
+    #photoTools button { flex: 1; padding-inline: .5rem; }
+    .photo-row { align-items: stretch; flex-direction: column; gap: 4px; }
+    [data-quality-group] button { flex-basis: 40%; }
+}

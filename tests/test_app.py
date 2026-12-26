@@ -20,13 +20,14 @@ from models.user import User
 # 1. 白盒：模型层已迁移 SQLModel 且表结构完整
 # ============================================================
 def test_models_are_sqlmodel_tables():
+    from models.question import PhotoSearchRecord
     expected = {
         "users", "learning_stats", "learning_goals", "wrong_questions",
         "learning_resources", "health_records", "ai_conversations",
-        "weekly_health_summaries", "uploaded_files", "animation_records",
+        "weekly_health_summaries", "uploaded_files", "animation_records", "photo_search_records",
     }
     assert set(SQLModel.metadata.tables.keys()) == expected
-    for model in (User, LearningStat, LearningGoal, WrongQuestion, LearningResource,
+    for model in (PhotoSearchRecord, User, LearningStat, LearningGoal, WrongQuestion, LearningResource,
                   HealthRecord, AIConversation, WeeklyHealthSummary, UploadedFile, AnimationRecord):
         assert issubclass(model, SQLModel)
         assert hasattr(model, "__tablename__")
@@ -373,7 +374,7 @@ def test_frontend_jinja_templates(client):
 def test_admin_pages_and_csrf(client):
     client.cookies.clear()
     r = client.get("/admin", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/admin/login"
+    assert r.status_code == 307 and r.headers["location"] == "/admin/login"
     assert client.get("/admin/login").status_code == 200
     r = client.post("/admin/login", data={"username": "admin", "password": "wrong"}, follow_redirects=False)
     assert r.status_code == 401
@@ -381,6 +382,11 @@ def test_admin_pages_and_csrf(client):
     assert r.status_code == 303
     for path in ("/admin", "/admin/users", "/admin/resources", "/admin/resources/new", "/admin/uploads"):
         assert client.get(path).status_code == 200
+    form = dict(title="   ", resource_type="article", description="保留内容", csrf=client.cookies["admin_csrf"])
+    bad = client.post("/admin/resources", data=form)
+    assert bad.status_code == 400 and "标题不能为空" in bad.text and "保留内容" in bad.text
+    form["title"] = "验收资源"
+    assert client.post("/admin/resources", data=form, follow_redirects=False).status_code == 303
     # 缺少 CSRF 403
     assert client.post("/admin/resources", data={"title": "x", "resource_type": "article"}, follow_redirects=False).status_code == 403
     client.cookies.clear()
@@ -394,7 +400,8 @@ def test_sqladmin_all_models(client):
     assert r.status_code == 302
     identities = [
         "user", "learning-resource", "wrong-question", "learning-stat", "learning-goal",
-        "health-record", "weekly-health-summary", "uploaded-file", "ai-conversation", "animation-record",
+        "health-record", "weekly-health-summary", "uploaded-file", "ai-conversation",
+        "photo-search-record", "animation-record",
     ]
     for ident in identities:
         r = client.get(f"/sqladmin/{ident}/list")
@@ -406,3 +413,24 @@ def test_sqladmin_all_models(client):
     assert client.get("/sqladmin/learning-resource/create").status_code == 200
     assert client.get("/sqladmin/wrong-question/create").status_code == 200
     client.cookies.clear()
+
+
+
+def test_photo_history(client, new_user):
+    own, _ = new_user()
+    other, _ = new_user()
+    url = "/api/v1/questions/photos"
+    assert client.get(url).status_code == 401
+    blank = client.post(url, headers=own, json={"text": "  "})
+    assert blank.status_code == 422 and "题目内容" in blank.json()["message"]
+    for i in range(31):
+        r = client.post(url, headers=own, json={"text": str(i), "analysis": "demo"})
+        assert r.status_code == 201
+    rows = client.get(url, headers=own).json()["data"]
+    assert len(rows) == 30 and rows[0]["text"] == "30"
+    assert not client.get(url, headers=other).json()["data"]
+    q = client.post("/api/v1/questions/wrong", headers=own, json={"question_text": "corrected"}).json()["data"]
+    link = f"{url}/{rows[0]['id']}/wrong/{q['id']}"
+    assert client.put(link, headers=other).status_code == 404
+    assert client.put(link, headers=own).status_code == 200
+    assert client.get(url, headers=own).json()["data"][0]["text"] == "corrected"

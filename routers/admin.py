@@ -54,7 +54,9 @@ def _decode_admin(request: Request, db: Session) -> Optional[User]:
 def require_admin_page(request: Request, db: Session = Depends(get_db)) -> User:
     user = _decode_admin(request, db)
     if not user:
-        raise HTTPException(status_code=303, headers={"Location": "/admin/login"})
+        if request.method not in ("GET", "HEAD"):
+            raise HTTPException(status_code=401, detail="请先登录管理后台")
+        raise HTTPException(status_code=307, headers={"Location": "/admin/login"})
     return user
 
 
@@ -327,10 +329,9 @@ def resource_edit(resource_id: int, request: Request, admin: User = Depends(requ
 
 
 def _resource_payload(title, resource_type, subject, difficulty, description, content_url, content) -> dict:
-    if not title.strip():
-        raise HTTPException(status_code=400, detail="标题不能为空")
+
     return {
-        "title": title.strip()[:200],
+        "title": title.strip(),
         "resource_type": resource_type,
         "subject": subject or None,
         "difficulty": difficulty,
@@ -340,11 +341,28 @@ def _resource_payload(title, resource_type, subject, difficulty, description, co
     }
 
 
+def _resource_error(request, admin, payload, resource_id=None):
+    if not payload["title"]:
+        message = "标题不能为空"
+    elif len(payload["title"]) > 200:
+        message = "标题不能超过 200 个字符"
+    elif payload["resource_type"] not in RESOURCE_TYPES or payload["difficulty"] not in DIFFICULTIES:
+        message = "请选择有效的资源类型和难度"
+    else:
+        return None
+    return templates.TemplateResponse(
+        request, "admin/resource_form.html",
+        _ctx(request, admin, "resources", resource=dict(payload, id=resource_id),
+             error=message, subjects=SUBJECTS, types=RESOURCE_TYPES, difficulties=DIFFICULTIES),
+        status_code=400,
+    )
+
+
 @router.post("/resources")
 def resource_create(
     request: Request,
-    title: str = Form(...),
-    resource_type: str = Form(...),
+    title: str = Form(""),
+    resource_type: str = Form(""),
     subject: str = Form(""),
     difficulty: str = Form("medium"),
     description: str = Form(""),
@@ -356,6 +374,8 @@ def resource_create(
 ):
     _verify_csrf(request, csrf)
     payload = _resource_payload(title, resource_type, subject, difficulty, description, content_url, content)
+    if error := _resource_error(request, admin, payload):
+        return error
     db.add(LearningResource(**payload))
     db.commit()
     return RedirectResponse("/admin/resources", status_code=303)
@@ -365,8 +385,8 @@ def resource_create(
 def resource_update(
     resource_id: int,
     request: Request,
-    title: str = Form(...),
-    resource_type: str = Form(...),
+    title: str = Form(""),
+    resource_type: str = Form(""),
     subject: str = Form(""),
     difficulty: str = Form("medium"),
     description: str = Form(""),
@@ -381,6 +401,8 @@ def resource_update(
     if not resource:
         raise HTTPException(status_code=404, detail="资源不存在")
     payload = _resource_payload(title, resource_type, subject, difficulty, description, content_url, content)
+    if error := _resource_error(request, admin, payload, resource_id):
+        return error
     for key, value in payload.items():
         setattr(resource, key, value)
     db.commit()

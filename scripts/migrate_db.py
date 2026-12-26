@@ -43,12 +43,24 @@ def _has_column_index(inspector, table: str, column: str) -> bool:
 
 
 def migrate() -> None:
+    from models import PhotoSearchRecord
+
     engine = get_engine()
     inspector = inspect(engine)
     existing_tables = set(inspector.get_table_names())
     if not existing_tables:
         print("未检测到任何数据表，请先运行 python scripts/init_db.py")
         return
+
+    print("0) 检查并补齐新增的表")
+    if "photo_search_records" in existing_tables:
+        print("  [ok] 表 photo_search_records 已存在")
+    elif {"users", "wrong_questions"} <= existing_tables:
+        PhotoSearchRecord.__table__.create(engine, checkfirst=True)
+        existing_tables.add("photo_search_records")
+        print("  [create] 表 photo_search_records")
+    else:
+        print("  [skip] 基础表 users / wrong_questions 不存在，跳过创建 photo_search_records")
 
     print("1) 检查并补齐列")
     for table, column, ddl in COLUMN_MIGRATIONS:

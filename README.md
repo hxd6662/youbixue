@@ -32,7 +32,7 @@ python scripts/migrate_db.py  # 旧库升级：幂等补齐迁移字段/索引�
 |---|---|
 | main.py | FastAPI 入口，直接启动默认使用 MySQL 配置 |
 | database.py | 数据库连接、会话与建表（SQLModel 基类） |
-| models/ | SQLModel 数据模型（10 张业务表） |
+| models/ | SQLModel 数据模型（11 张业务表） |
 | routers/ | 业务路由、后台路由 |
 | services/ | AI、识别、复习等业务服务 |
 | templates/admin/ | Jinja2 后台模板（模板继承） |
